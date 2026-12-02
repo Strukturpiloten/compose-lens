@@ -124,10 +124,10 @@ to run an optional evidence capture.
 
 ## Agent-assisted verification
 
-Repository model defaults and role overrides live in [`.codex/`](../.codex/); permissions and
-workflow ownership remain defined in [`AGENTS.md`](../AGENTS.md). Reload or start a new trusted
-project session after updating configuration; an explicit session override can take precedence.
-Keep any explicit primary-session override aligned with Sol/xhigh.
+Follow the coordination, permissions, and workflow rules in [`AGENTS.md`](../AGENTS.md) and consult
+[BoxFerry's agent policy](https://github.com/Strukturpiloten/boxferry/blob/main/AGENTS.md#agent-roles-and-verification)
+for primary-agent and worker-role definitions. Reload or start a new trusted project session after
+updating configuration. An explicit session override can take precedence.
 
 Use `./scripts/check-all.sh --check` to run the complete gate without formatting repository-owned
 files. The default command (or `--fix`) still formats first. Both modes run the same validation;

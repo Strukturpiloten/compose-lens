@@ -155,18 +155,9 @@ checkout and must not perform those writes.
 
 ## Agent roles and verification
 
-Use [`presentation_worker`](.codex/agents/presentation-worker.toml) (`gpt-6.1-terra`/`medium`) for bounded
-documentation/presentation fixes. Retain Sol escalation/review; start new trusted sessions.
-
-Model defaults: [`.codex/config.toml`](.codex/config.toml); task settings:
-[`.codex/agents/`](.codex/agents/). The primary manager always uses `gpt-6-sol` with `xhigh` reasoning;
-implementation/research/review use `gpt-6.1-sol` with `high` reasoning; check-only verification uses
-`gpt-6-luna` with `high` reasoning. Use Luna for bounded read-only exploration and Sol for difficult
-failure diagnosis. Task-specific subagents may use `gpt-6.1-sol`, `gpt-6.1-terra`, or `gpt-6-luna` with `medium`, `high`,
-or `xhigh` reasoning. Use `gpt-6-astra` only with `xhigh` reasoning for particularly difficult
-architectural questions. Models do not expand scope or permissions.
-
-`agents.max_concurrent_threads_per_session` excludes the primary manager.
+For primary-agent and worker-role definitions and model selection, consult
+[BoxFerry's agent policy](https://github.com/Strukturpiloten/boxferry/blob/main/AGENTS.md#agent-roles-and-verification)
+and [BoxFerry's role definitions](https://github.com/Strukturpiloten/boxferry/tree/main/.codex/agents).
 
 - Before delegation, define contract, repository, checkout, and file ownership.
   Use up to eight concurrent subagents plus the primary manager (nine agents in total), subject to
