@@ -1758,75 +1758,34 @@ fn walk_markdown_files(root: &Path) -> Result<BTreeSet<PathBuf>, String> {
 }
 
 #[test]
-fn agent_roles_are_explicit() -> Result<(), Box<dyn std::error::Error>> {
-    let root = repository_root();
-    let config = fs::read_to_string(root.join(".codex/config.toml"))?;
-    for required in [
-        "model = \"gpt-6-sol\"",
-        "model_reasoning_effort = \"xhigh\"",
-        "max_concurrent_threads_per_session = 8",
-        "default_subagent_model = \"gpt-6.1-sol\"",
-        "default_subagent_reasoning_effort = \"medium\"",
-    ] {
-        assert!(config.contains(required), "missing agent default: {required}");
-    }
-    for (role, model, effort, sandbox) in [
-        ("implementation-worker", "gpt-6.1-sol", "high", "workspace-write"),
-        ("specification-researcher", "gpt-6.1-sol", "high", "read-only"),
-        ("reviewer", "gpt-6.1-sol", "high", "read-only"),
-        ("presentation-worker", "gpt-6.1-terra", "medium", "workspace-write"),
-        ("verifier", "gpt-6-luna", "high", "workspace-write"),
-    ] {
-        let text = fs::read_to_string(root.join(format!(".codex/agents/{role}.toml")))?;
-        for (key, value) in [
-            ("model", model),
-            ("model_reasoning_effort", effort),
-            ("sandbox_mode", sandbox),
-        ] {
-            assert!(
-                text.contains(&format!("{key} = \"{value}\"")),
-                "{role}: incorrect {key}"
-            );
+fn agent_definitions_live_in_boxferry() -> Result<(), Box<dyn std::error::Error>> {
+    let codex = repository_root().join(".codex");
+    assert!(!codex.join("agents").try_exists()?, "worker roles belong in BoxFerry");
+
+    let config = codex.join("config.toml");
+    if config.try_exists()? {
+        let config: toml::Value = toml::from_str(&fs::read_to_string(config)?)?;
+        for key in ["model", "model_reasoning_effort", "agents"] {
+            assert!(config.get(key).is_none(), "agent setting {key} belongs in BoxFerry");
         }
     }
-    let presentation = fs::read_to_string(root.join(".codex/agents/presentation-worker.toml"))?;
-    for required in [
-        "explicit file ownership",
-        "Escalate architecture, native-format semantics, security, migrations",
-        "Browser and application inspection is read-only",
-        "Git or GitHub writes",
-        "A Sol reviewer independently checks the original requirements",
-    ] {
-        assert!(
-            presentation.contains(required),
-            "missing presentation boundary: {required}"
-        );
-    }
-    let reviewer = fs::read_to_string(root.join(".codex/agents/reviewer.toml"))?;
-    assert!(reviewer.contains("original user requirements"));
-    assert!(reviewer.contains("independent expected results"));
-    let verifier = fs::read_to_string(root.join(".codex/agents/verifier.toml"))?;
-    assert!(verifier.contains("./scripts/check-all.sh --check"));
-    assert!(verifier.contains("never run the default formatting gate"));
-    assert!(verifier.contains("Escalate complex failure diagnosis to the primary agent"));
-    let instructions = fs::read_to_string(root.join("AGENTS.md"))?;
+
+    let instructions = read_repository_file("AGENTS.md")?;
+    assert!(instructions.contains("https://github.com/Strukturpiloten/boxferry/tree/main/.codex/agents"));
     let instructions = instructions.split_whitespace().collect::<Vec<_>>().join(" ");
     for required in [
-        "`gpt-6-sol` with `xhigh` reasoning",
-        "use `gpt-6.1-sol` with `high` reasoning",
-        "`gpt-6-luna` with `high`",
-        "Task-specific subagents may use `gpt-6.1-sol`, `gpt-6.1-terra`, or `gpt-6-luna` with `medium`, `high`, or `xhigh` reasoning",
-        "Use `gpt-6-astra` only with `xhigh` reasoning for particularly difficult architectural questions",
-        "`agents.max_concurrent_threads_per_session` excludes the primary manager",
+        "Writers need separate checkouts",
+        "Research/review is read-only",
         "Use up to eight concurrent subagents plus the primary manager (nine agents in total), subject to the session's actual runtime limit",
         "Eight is a ceiling, not a target or eight distinct roles",
         "several subagents may use the same role for independent tasks",
         "Do not create nested agents to evade the limit",
-        "Run at most one complete gate or heavy runtime suite at a time",
         "reviewer checks the original requirements and independent expected results",
+        "the verifier runs `./scripts/check-all.sh --check` without tracked-file edits",
+        "Run at most one complete gate or heavy runtime suite at a time",
         "The primary owns integration, the final",
     ] {
-        assert!(instructions.contains(required), "missing agent policy: {required}");
+        assert!(instructions.contains(required), "missing coordination rule: {required}");
     }
     Ok(())
 }
