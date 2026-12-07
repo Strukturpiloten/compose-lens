@@ -76,12 +76,21 @@ impl SyntaxDocument {
 
         let (parser_source, block_scalars) = parser_compatible_source(&source);
         let parse = YamlFile::parse(parser_source.as_deref().unwrap_or(&source));
+        Ok(Self::finish_parse(source_id, source, parse, &block_scalars))
+    }
+
+    fn finish_parse(
+        source_id: SourceId,
+        source: Arc<str>,
+        parse: Parse<YamlFile>,
+        block_scalars: &[BlockScalarBoundary],
+    ) -> SyntaxParse {
         let mut diagnostics: Vec<_> = parse
             .positioned_errors()
             .iter()
             .map(|error| syntax_diagnostic(source_id, source.len(), error))
             .collect();
-        for block in &block_scalars {
+        for block in block_scalars {
             if !block.valid {
                 diagnostics.push(block_scalar_diagnostic(
                     source_id,
@@ -118,7 +127,7 @@ impl SyntaxDocument {
                 ));
             }
         }
-        Ok(SyntaxParse { document, diagnostics })
+        SyntaxParse { document, diagnostics }
     }
 
     /// Returns the source identifier supplied by the caller.
@@ -1342,6 +1351,8 @@ fn collect_scalar(source_id: SourceId, source: &str, scalar: &Scalar, values: &m
 
 #[cfg(test)]
 mod tests {
+    use yaml_edit::{AsYaml, YamlNode};
+
     use super::{
         MergeSyntaxScalar, MergeSyntaxValue, SyntaxDocument, block_scalar_is_complete, parser_compatible_source,
         unparsed_input_offset_after_document_end,
@@ -1381,9 +1392,78 @@ mod tests {
     fn block_boundary_guard_rejects_backend_scalars_crossing_siblings() {
         let source = "services:\n  app:\n    command: |2\n      body\n  sibling:\n    image: later\n";
         let (_, blocks) = parser_compatible_source(source);
-        let raw = yaml_edit::YamlFile::parse(source);
         assert_eq!(blocks.len(), 1);
+        // Construct a real tree whose scalar crosses the authored sibling boundary.
+        // Keep byte offsets identical, but indent the sibling into an implicit block.
+        // This exercises the guard even when the backend fixes its old |2 bug.
+        let crossing = source
+            .replace("|2", "| ")
+            .replace("  sibling:", "      ing:")
+            .replace("    image:", "      age:");
+        assert_eq!(crossing.len(), source.len());
+        let raw = yaml_edit::YamlFile::parse(&crossing);
+        assert!(raw.errors().is_empty());
+        assert!(raw.tree().documents().any(|document| {
+            document.as_node().is_some_and(|root| {
+                root.descendants().any(|node| {
+                    matches!(YamlNode::from_syntax(node), Some(YamlNode::Scalar(scalar))
+                        if scalar.byte_range().start as usize == blocks[0].start
+                            && scalar.byte_range().end as usize > blocks[0].end)
+                })
+            })
+        }));
         assert!(!block_scalar_is_complete(&raw, source, &blocks[0]));
+
+        let (compatible, _) = parser_compatible_source(source);
+        let complete = yaml_edit::YamlFile::parse(compatible.as_deref().unwrap_or(source));
+        assert!(complete.errors().is_empty());
+        assert!(block_scalar_is_complete(&complete, source, &blocks[0]));
+
+        let missing = yaml_edit::YamlFile::parse("unrelated: value\n");
+        assert!(!block_scalar_is_complete(&missing, source, &blocks[0]));
+
+        let omitted_body = yaml_edit::YamlFile::parse(&source[..blocks[0].start + "|2\n".len()]);
+        assert!(omitted_body.errors().is_empty());
+        assert!(!block_scalar_is_complete(&omitted_body, source, &blocks[0]));
+    }
+
+    #[test]
+    fn anchored_structure_guard_rejects_a_real_swallowed_scalar_span() -> Result<(), Box<dyn std::error::Error>> {
+        let source = "---\nx-data:\n  ordinary: first\n  &label plainkey: anchored-key\n  next: last\n";
+        // A same-length private tree consumes the declaration as plain continuation.
+        // Restore authored bytes through the real scalar-span path, without requiring
+        // the backend's historical anchored-key omission to remain present.
+        let adapted = source.replace("  &label plainkey:", "    abel plainkey_");
+        assert_eq!(adapted.len(), source.len());
+        let backend = yaml_edit::YamlFile::parse(&adapted);
+        assert!(backend.errors().is_empty());
+        let source_id = SourceId::new(246);
+        let parsed = SyntaxDocument::finish_parse(source_id, std::sync::Arc::from(source), backend, &[]);
+        assert!(!parsed.is_valid());
+        assert_eq!(parsed.diagnostics().len(), 1);
+        let diagnostic = parsed
+            .diagnostics()
+            .iter()
+            .find(|diagnostic| diagnostic.code() == super::YAML_UNPARSED_INPUT)
+            .ok_or("emitted structure diagnostic")?;
+        assert_eq!(diagnostic.code(), super::YAML_UNPARSED_INPUT);
+        assert_eq!(diagnostic.labels()[0].span().source_id(), source_id);
+        assert_eq!(
+            diagnostic.labels()[0].span().start(),
+            source.find("&label").ok_or("anchor")?
+        );
+        assert_eq!(diagnostic.labels()[0].span().end(), source.len());
+        assert_eq!(parsed.document().source_text(), source);
+        assert_eq!(parsed.document().render_preserved(), source);
+        for raw in [
+            "ordinary text",
+            "\"first\n&label key: content\"",
+            "'first\n&label key: content'",
+            ">2-\n  &label key: content\n",
+        ] {
+            assert_eq!(super::anchored_mapping_in_plain_scalar(raw), None);
+        }
+        Ok(())
     }
 
     #[test]

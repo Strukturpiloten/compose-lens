@@ -34,6 +34,25 @@ POLICY = load_policy(ROOT / "scripts/validation-policy.json")
 
 
 class ConsumerContractTests(unittest.TestCase):
+    def test_yaml_backend_override_changes_only_its_group(self) -> None:
+        config = json.loads((ROOT / ".github/renovate.json").read_text())
+        rules = [
+            rule
+            for rule in config["packageRules"]
+            if "yaml-edit" in rule.get("matchPackageNames", [])
+        ]
+        self.assertEqual(len(rules), 1)
+        self.assertEqual(
+            {key: value for key, value in rules[0].items() if key != "description"},
+            {
+                "matchManagers": ["cargo"],
+                "matchDatasources": ["crate"],
+                "matchPackageNames": ["yaml-edit"],
+                "groupName": "YAML backend",
+                "groupSlug": "yaml-backend",
+            },
+        )
+
     def test_lifecycle_image_selection_does_not_require_an_environment_selector(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             tools = Path(temporary)
@@ -1376,6 +1395,41 @@ const config = {
   customManagers: [...base.customManagers, ...local.customManagers],
   packageRules: [...base.packageRules, ...rust.packageRules, ...local.packageRules],
 };
+// Test real Cargo extraction and effective grouping without registry lookups.
+const { extractPackageFile: cargo } = await load('modules/manager/cargo/extract.js');
+const manifest = fs.readFileSync(path.join(source, 'Cargo.toml'), 'utf8');
+const cargoRows = (await cargo(manifest, 'Cargo.toml', {}))?.deps ?? [];
+const yamlGrouping = [];
+for (const name of ['yaml-edit', 'serde_json', 'sha2', 'toml']) {
+  const dep = cargoRows.find(row => row.depName === name);
+  assert.ok(dep, `Cargo extraction must retain ${name}`);
+  for (const updateType of ['major', 'minor', 'patch', 'pin', 'digest', 'pinDigest']) {
+    const dependency = { ...dep, manager: 'cargo', datasource: 'crate', packageName: name, packageFile: 'Cargo.toml', updateType };
+    const inherited = await applyPackageRules({ ...config, ...dependency, packageRules: [...base.packageRules, ...rust.packageRules] });
+    const effective = await applyPackageRules({ ...config, ...dependency });
+    if (name === 'yaml-edit') {
+      assert.equal(effective.groupName, 'YAML backend');
+      assert.equal(effective.groupSlug, 'yaml-backend');
+    } else {
+      assert.equal(effective.groupName, inherited.groupName, name);
+      if (updateType !== 'major') assert.equal(effective.groupName, 'Rust dependencies', name);
+    }
+    for (const key of ['minimumReleaseAge', 'minimumReleaseAgeBehaviour', 'automerge', 'dependencyDashboardApproval', 'enabled', 'rangeStrategy', 'internalChecksFilter']) {
+      assert.deepEqual(effective[key], inherited[key], `${name}: ${key}`);
+    }
+    assert.equal(effective.minimumReleaseAge, '3 days', name);
+    assert.equal(effective.enabled === false, false, name);
+    yamlGrouping.push({ name, updateType, groupName: effective.groupName ?? null, groupSlug: effective.groupSlug ?? null, minimumReleaseAge: effective.minimumReleaseAge });
+  }
+}
+for (const dependency of [
+  { manager: 'cargo', datasource: 'crate', packageName: 'yaml-edit-extra' },
+  { manager: 'custom.regex', datasource: 'crate', packageName: 'yaml-edit' },
+  { manager: 'cargo', datasource: 'npm', packageName: 'yaml-edit' },
+]) {
+  const effective = await applyPackageRules({ ...config, ...dependency, packageFile: 'Cargo.toml', updateType: 'patch' });
+  assert.notEqual(effective.groupName, 'YAML backend', JSON.stringify(dependency));
+}
 const fileName = '.github/workflows/ci.yml';
 const workflow = fs.readFileSync(path.join(source, fileName), 'utf8');
 const declared = workflow.split(NL).filter(line => line.trim().startsWith('node-version:'));
@@ -1592,7 +1646,7 @@ for (const [label, dependency, expectedAge, fixed] of [
   if (!fixed) assert.equal(effective.automerge, true, label);
   policyCases.push({ label, dependency, enabled: effective.enabled !== false, automerge: effective.automerge, approval: effective.dependencyDashboardApproval, minimumReleaseAge: effective.minimumReleaseAge });
 }
-const report = { runtime: version, selectedRuntimeImage: pin, nativeRows, customRows, active, ownerControls, coverageOwnership, sourcePinOwners, policyCases, scope: 'real frozen native/custom extraction and effective rules; Node inactivity, unique literal runner owners, disabled qualified provider Python/matrix routes, preserved Action SHA and ordinary Python updates; no registry lookup, updates, engine operations or repository writes' };
+const report = { runtime: version, selectedRuntimeImage: pin, nativeRows, customRows, active, ownerControls, coverageOwnership, sourcePinOwners, policyCases, yamlGrouping, scope: 'real frozen native/custom extraction and effective rules; Node inactivity, unique literal runner owners, disabled qualified provider Python/matrix routes, preserved Action SHA and ordinary Python updates; no registry lookup, updates, engine operations or repository writes' };
 fs.writeFileSync(output, JSON.stringify(report, null, 2) + NL);
 console.log(JSON.stringify({ nativeNodeRows: nativeRows.length, customNodeRows: customRows.length, activeNodeLookups: active.length }));
 

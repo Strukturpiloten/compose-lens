@@ -71,7 +71,7 @@ unused_lifetimes = "warn"
 unused_qualifications = "warn"
 
 [dependencies]
-yaml-edit = { version = "=0.3.2", default-features = false }
+yaml-edit = { version = "=0.3.6", default-features = false }
 
 [dev-dependencies]
 serde_json = "=1.0.157"

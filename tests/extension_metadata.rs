@@ -135,6 +135,9 @@ fn folded_extensions_keep_exact_semantics_for_empty_paragraphs_indentation_and_c
         " \n  \n",
         "one\n \ntwo",
         "quote ' and \"\n# content\n",
+        "one\ttwo",
+        "one\n\tsecond",
+        "  \tfirst\nsecond",
     ];
     for (index, expected) in cases.iter().enumerate() {
         let mut builder = builder()?;
@@ -210,11 +213,18 @@ fn invalid_names_numbers_duplicates_and_tree_bounds_are_explicit_and_redacted() 
     for spelling in ["-7", "0", "1.2500", "1e1000", "0o777", ".inf", ".nan"] {
         assert!(Value::number(plain(spelling)?).is_ok(), "{spelling}");
     }
-    for value in ["one\rtwo", "a\u{0001}b", "\tfirst\nsecond"] {
-        assert_eq!(
-            Value::folded_string(plain(value)?).err(),
-            Some(GenerationError::InvalidFoldedExtensionString)
-        );
+    for value in [
+        "one\rtwo",
+        "a\u{0001}b",
+        "\tfirst\nsecond",
+        "\tfirst",
+        "\n\tfirst\nsecond",
+    ] {
+        for value in [plain(value)?, GeneratedString::sensitive(value)?] {
+            let error = Value::folded_string(value).err().ok_or("folded rejection")?;
+            assert_eq!(error, GenerationError::InvalidFoldedExtensionString);
+            assert!(!format!("{error:?} {error}").contains("first"));
+        }
     }
     let duplicate = Value::mapping(vec![
         entry("private-key", Value::null())?,
@@ -547,20 +557,43 @@ fn generated_string_keys_and_values_preserve_unicode_newlines_and_literal_expres
 }
 
 #[test]
-fn anchored_mapping_keys_consumed_as_plain_content_are_diagnosed_without_affecting_strings() -> TestResult {
-    let source = "---\nservices: {app: {image: example.invalid/app:1}}\nx-data:\n  ordinary: first\n  &label plainkey: anchored-key\n  next: last\n";
+fn anchored_mapping_keys_retain_structure_properties_and_aliases_without_affecting_strings() -> TestResult {
+    let source = "---\nservices: {app: {image: example.invalid/app:1}}\nx-data:\n  ordinary: first\n  &label plainkey: anchored-key\n  next: last\nx-alias: *label\n";
     let syntax = compose_lens::syntax::SyntaxDocument::parse(SourceId::new(110), source)?;
-    assert!(!syntax.is_valid());
-    let diagnostic = syntax
-        .diagnostics()
-        .iter()
-        .find(|diagnostic| diagnostic.code() == compose_lens::syntax::YAML_UNPARSED_INPUT)
-        .ok_or("unparsed structure diagnostic")?;
-    assert_eq!(
-        diagnostic.labels()[0].span().start(),
-        source.find("&label").ok_or("anchored key")?
-    );
+    assert!(syntax.is_valid(), "{:?}", syntax.diagnostics());
     assert_eq!(syntax.document().render_preserved(), source);
+    // Reparse preservation output: property-bearing keys retain unsupported-key evidence,
+    // while aliases still resolve to the anchored scalar, not the mapping value.
+    let preserved = syntax.document().render_preserved();
+    for text in [source, preserved.as_str()] {
+        let project = merged(text)?;
+        let entries = project
+            .root()
+            .get("x-data")
+            .and_then(|value| value.as_mapping())
+            .ok_or("mapping")?;
+        assert_eq!(entries.len(), 3);
+        for (entry, (key, strict, value)) in entries.iter().zip([
+            ("ordinary", true, "first"),
+            ("&label plainkey", false, "anchored-key"),
+            ("next", true, "last"),
+        ]) {
+            assert_eq!(entry.key(), key);
+            assert_eq!(entry.is_strict_yaml_string(), strict);
+            assert_eq!(entry.value().as_scalar().ok_or("scalar")?.value(), value);
+            assert_eq!(entry.key_sources().len(), 1);
+            assert_eq!(&text[entry.key_sources()[0].range()], key);
+        }
+        assert_eq!(
+            project
+                .root()
+                .get("x-alias")
+                .and_then(|value| value.as_scalar())
+                .ok_or("alias")?
+                .value(),
+            "plainkey"
+        );
+    }
     let mut builder = builder()?;
     for (name, value) in [
         ("x-quoted", Value::string(plain("first\n&label plainkey: content")?)),
