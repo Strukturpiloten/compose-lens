@@ -87,6 +87,14 @@
   ],
   "packageRules": [
     {
+      "description": "Qualify the private YAML backend separately from ordinary Rust dependencies",
+      "matchManagers": ["cargo"],
+      "matchDatasources": ["crate"],
+      "matchPackageNames": ["yaml-edit"],
+      "groupName": "YAML backend",
+      "groupSlug": "yaml-backend"
+    },
+    {
       "description": "Regenerate Dev Container feature integrity through the exact locked CLI",
       "matchManagers": ["devcontainer"],
       "matchDepTypes": ["feature"],

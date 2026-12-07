@@ -53,6 +53,10 @@ GitHub CI image qualification and subsequent updater activation are separate req
 issue #563. The qualification caller does not itself establish native image or App evidence.
 
 `yaml-edit` remains a private exact dependency under [ADR 0002](decisions/0002-loss-aware-yaml-syntax.md).
+The consumer Cargo/crate rule puts only `yaml-edit` in the `YAML backend` group, leaving ordinary
+Rust updates in the shared group. It changes no age, integrity, approval or verification requirement.
+The [0.3.6 qualification](research/yaml-edit-0.3.6-qualification.md) records the version matrix and
+portable sibling-boundary regression; a fixed backend defect must not become a required failure.
 
 Node file tools have one package owner: the selected shared source npm manifests and
 lockfile. ComposeLens has no root npm graph or second formatter revision pin. Existing

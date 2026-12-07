@@ -103,13 +103,16 @@ impl GeneratedExtensionValue {
     /// Creates a folded (`>`) string with native indentation and chomping selection.
     ///
     /// # Errors
-    /// Rejects carriage returns and controls other than LF/tab, or any value whose exact semantic
-    /// parse-back cannot be represented by this folded presentation.
+    /// Rejects carriage returns and controls other than LF/tab, a first nonempty content line
+    /// beginning with a tab, or any value whose exact parse-back cannot use this presentation.
     pub fn folded_string(value: GeneratedString) -> Result<Self, GenerationError> {
-        if value
-            .expose()
-            .chars()
-            .any(|ch| ch.is_control() && !matches!(ch, '\n' | '\t'))
+        // ADR 0030 keeps this construction boundary explicit even if the private backend
+        // starts accepting it. Interior tabs and later tab-led lines remain representable.
+        if value.expose().trim_start_matches('\n').starts_with('\t')
+            || value
+                .expose()
+                .chars()
+                .any(|ch| ch.is_control() && !matches!(ch, '\n' | '\t'))
         {
             return Err(GenerationError::InvalidFoldedExtensionString);
         }

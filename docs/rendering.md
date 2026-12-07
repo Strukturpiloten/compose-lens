@@ -98,8 +98,10 @@ parsing reports `compose.yaml.unparsed-input` rather than accepting changed stru
 The folded-string constructor chooses explicit indentation and strip, clip, or keep chomping,
 then verifies exact semantic parse-back. It retains empty strings, blank paragraphs, leading
 spaces, and zero, one, or multiple trailing LFs. CR/control characters and values the native
-parser cannot represent exactly (including a body beginning with tab indentation) return an
-explicit construction error. Strings do not acquire implicit interpolation or environment access.
+parser cannot represent exactly return an explicit construction error. A first nonempty content
+line beginning with a tab remains explicitly unsupported by the constructor, independently of
+backend acceptance; interior tabs and later tab-led lines retain exact parse-back support.
+Strings do not acquire implicit interpolation or environment access.
 
 `GeneratedString::sensitive` protects extension keys as well as scalar values throughout builders,
 errors, and generated results. A sensitive generated document conservatively marks all retained
