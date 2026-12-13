@@ -1402,7 +1402,7 @@ mod tests {
             .replace("    image:", "      age:");
         assert_eq!(crossing.len(), source.len());
         let raw = yaml_edit::YamlFile::parse(&crossing);
-        assert!(raw.errors().is_empty());
+        assert_eq!(raw.errors(), [] as [String; 0]);
         assert!(raw.tree().documents().any(|document| {
             document.as_node().is_some_and(|root| {
                 root.descendants().any(|node| {
@@ -1416,14 +1416,14 @@ mod tests {
 
         let (compatible, _) = parser_compatible_source(source);
         let complete = yaml_edit::YamlFile::parse(compatible.as_deref().unwrap_or(source));
-        assert!(complete.errors().is_empty());
+        assert_eq!(complete.errors(), [] as [String; 0]);
         assert!(block_scalar_is_complete(&complete, source, &blocks[0]));
 
         let missing = yaml_edit::YamlFile::parse("unrelated: value\n");
         assert!(!block_scalar_is_complete(&missing, source, &blocks[0]));
 
         let omitted_body = yaml_edit::YamlFile::parse(&source[..blocks[0].start + "|2\n".len()]);
-        assert!(omitted_body.errors().is_empty());
+        assert_eq!(omitted_body.errors(), [] as [String; 0]);
         assert!(!block_scalar_is_complete(&omitted_body, source, &blocks[0]));
     }
 
@@ -1436,7 +1436,7 @@ mod tests {
         let adapted = source.replace("  &label plainkey:", "    abel plainkey_");
         assert_eq!(adapted.len(), source.len());
         let backend = yaml_edit::YamlFile::parse(&adapted);
-        assert!(backend.errors().is_empty());
+        assert_eq!(backend.errors(), [] as [String; 0]);
         let source_id = SourceId::new(246);
         let parsed = SyntaxDocument::finish_parse(source_id, std::sync::Arc::from(source), backend, &[]);
         assert!(!parsed.is_valid());

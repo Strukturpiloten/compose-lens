@@ -85,7 +85,7 @@ fn retains_authored_service_runtime_keys_and_invalid_evidence() -> Result<(), Bo
             "typed malformed value should not be duplicated as unknown evidence: {key}"
         );
     }
-    assert!(!parsed.diagnostics().is_empty());
+    assert_ne!(parsed.diagnostics(), []);
     Ok(())
 }
 

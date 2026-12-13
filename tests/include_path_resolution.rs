@@ -28,11 +28,7 @@ impl FixtureLoader {
 
 impl IncludeLoader for FixtureLoader {
     fn load_include(&self, request: &IncludeRequest) -> Result<IncludedProjectInput, IncludeLoadError> {
-        let path = request
-            .paths()
-            .first()
-            .map(|path| path.value().as_str())
-            .unwrap_or_default();
+        let path = request.paths().first().map_or_default(|path| path.value().as_str());
         self.results
             .get(path)
             .cloned()

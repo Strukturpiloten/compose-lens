@@ -227,7 +227,7 @@ fn requests_documented_defaults_from_an_explicit_policy() -> Result<(), Box<dyn 
     let merged = resolution_project()?;
     let selection = select_profiles(&merged, &ProfileRequest::new());
     let none = resolve_defaults(&merged, Some(&selection), &NoDefaults);
-    assert!(none.defaults().is_empty());
+    assert_eq!(none.defaults(), []);
 
     let defaults = resolve_defaults(
         &merged,

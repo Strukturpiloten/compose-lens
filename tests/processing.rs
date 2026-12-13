@@ -300,7 +300,7 @@ fn loads_documents_in_order_and_retains_all_origins() -> Result<(), Box<dyn std:
         Some(MULTI_FILE_OVERRIDE)
     );
     assert!(project.is_valid(), "{:#?}", project.diagnostics());
-    assert!(project.diagnostics().is_empty());
+    assert_eq!(project.diagnostics(), []);
     Ok(())
 }
 
@@ -367,10 +367,10 @@ fn keeps_recoverable_parse_diagnostics_attached_to_the_loaded_document() -> Resu
     )])?;
 
     assert_eq!(project.documents().len(), 1);
-    assert!(!project.documents()[0].syntax_diagnostics().is_empty());
+    assert_ne!(project.documents()[0].syntax_diagnostics(), []);
     assert!(!project.documents()[0].is_valid());
     assert!(!project.is_valid());
-    assert!(!project.diagnostics().is_empty());
+    assert_ne!(project.diagnostics(), []);
     Ok(())
 }
 

@@ -115,7 +115,7 @@ fn retains_effective_deploy_endpoint_mode_merge_provenance_and_unmodeled_childre
         Some(DeployReplicas::YamlNumber(value)) if value == "2"
     ));
     assert!(siblings.resources().is_some());
-    assert!(siblings.unmodeled_fields().is_empty());
+    assert_eq!(siblings.unmodeled_fields(), []);
     let malformed = deploy("malformed")?.value();
     assert!(malformed.endpoint_mode().is_none());
     assert!(
@@ -824,7 +824,7 @@ fn retains_effective_post_start_append_reset_override_and_sensitivity() -> Resul
     );
     assert_source_ids(merged.provenance().sources(), &[base_id, override_id]);
     let reset = hooks("reset")?;
-    assert!(reset.value().is_empty());
+    assert_eq!(reset.value().as_slice(), []);
     assert_eq!(reset.provenance().operation(), MergeOperation::Reset);
     let overridden = hooks("override")?;
     assert_eq!(overridden.provenance().operation(), MergeOperation::Override);
@@ -901,7 +901,7 @@ fn retains_effective_pre_stop_append_reset_override_and_null_recovery() -> Resul
     );
     assert_source_ids(merged.provenance().sources(), &[base_id, override_id]);
     let reset = hooks("reset")?;
-    assert!(reset.value().is_empty());
+    assert_eq!(reset.value().as_slice(), []);
     assert_eq!(reset.provenance().operation(), MergeOperation::Reset);
     let overridden = hooks("override")?;
     assert_eq!(overridden.provenance().operation(), MergeOperation::Override);
@@ -911,7 +911,7 @@ fn retains_effective_pre_stop_append_reset_override_and_null_recovery() -> Resul
             if matches!(hook.command().map(ProjectValue::value), Some(Command::String(value)) if value.value() == "replacement")
     ));
     let reset_null = hooks("null")?;
-    assert!(reset_null.value().is_empty());
+    assert_eq!(reset_null.value().as_slice(), []);
     assert_eq!(reset_null.provenance().operation(), MergeOperation::Reset);
     assert!(
         result
@@ -979,7 +979,7 @@ fn retains_effective_pre_start_optional_members_and_merge_provenance() -> Result
     );
     assert_source_ids(merged.provenance().sources(), &[base_id, override_id]);
     let reset = hooks("reset")?;
-    assert!(reset.value().is_empty());
+    assert_eq!(reset.value().as_slice(), []);
     assert_eq!(reset.provenance().operation(), MergeOperation::Reset);
     let overridden = hooks("override")?;
     assert_eq!(overridden.provenance().operation(), MergeOperation::Override);
@@ -990,7 +990,7 @@ fn retains_effective_pre_start_optional_members_and_merge_provenance() -> Result
                 && hook.image().map(ProjectValue::value).map(String::as_str) == Some("replacement")
     ));
     let reset_null = hooks("null")?;
-    assert!(reset_null.value().is_empty());
+    assert_eq!(reset_null.value().as_slice(), []);
     assert_eq!(reset_null.provenance().operation(), MergeOperation::Reset);
     let malformed = hooks("malformed")?;
     assert_eq!(malformed.value().len(), 3);
@@ -3104,7 +3104,7 @@ fn retains_effective_reservation_device_allocation_selectors_and_conflicts() -> 
             .iter()
             .all(|item| item.value().count().is_none())
     );
-    assert!(devices("reset")?.value().is_empty());
+    assert_eq!(devices("reset")?.value().as_slice(), []);
     assert!(result.diagnostics().iter().any(|diagnostic| diagnostic.message()
         == "deploy resource reservation device count must be a YAML integer or string scalar"));
     assert!(
@@ -4387,7 +4387,7 @@ fn assert_ipam_config_tags(view: &ProjectView) -> Result<(), Box<dyn std::error:
         .find(|network| network.name().value() == "reset")
         .and_then(|network| network.definition().value().ipam())
         .ok_or("reset IPAM expected")?;
-    assert!(reset.config().is_empty());
+    assert_eq!(reset.config(), []);
     let overridden = view
         .networks()
         .iter()
@@ -4489,7 +4489,7 @@ fn exposes_keyed_annotations_with_replacement_raw_evidence_sensitivity_and_ambig
         .and_then(ProjectService::annotations)
         .ok_or("reset annotations expected")?;
     assert_eq!(reset.provenance().operation(), MergeOperation::Reset);
-    assert!(reset.value().entries().is_empty());
+    assert_eq!(reset.value().entries(), []);
     for code in [ANNOTATIONS_EXPECTED_STRING, ANNOTATIONS_KEY_ONLY] {
         assert!(
             result.diagnostics().iter().any(|diagnostic| diagnostic.code() == code),
@@ -4563,7 +4563,7 @@ fn exposes_merged_expose_identity_provenance_sensitivity_reset_and_recovery() ->
         .and_then(ProjectService::expose)
         .ok_or("reset expected")?;
     assert_eq!(reset.provenance().operation(), MergeOperation::Reset);
-    assert!(reset.value().is_empty());
+    assert_eq!(reset.value().as_slice(), []);
 
     let malformed = view.service("malformed").ok_or("malformed service retained")?;
     assert!(malformed.image().is_some());
@@ -4753,7 +4753,7 @@ fn exposes_replaced_dns_options_with_item_provenance_sensitivity_and_recovery() 
         .and_then(ProjectService::dns_options)
         .ok_or("reset dns_opt expected")?;
     assert_eq!(reset.provenance().operation(), MergeOperation::Reset);
-    assert!(reset.value().is_empty());
+    assert_eq!(reset.value().as_slice(), []);
 
     let malformed = view.service("malformed").ok_or("malformed service retained")?;
     assert!(malformed.image().is_some());
@@ -4854,7 +4854,7 @@ fn exposes_appended_raw_security_options_with_authored_spelling_sensitivity_and_
         .and_then(ProjectService::security_options)
         .ok_or("reset security_opt expected")?;
     assert_eq!(reset.provenance().operation(), MergeOperation::Reset);
-    assert!(reset.value().is_empty());
+    assert_eq!(reset.value().as_slice(), []);
 
     let malformed = view.service("malformed").ok_or("malformed service retained")?;
     assert!(malformed.image().is_some());
@@ -8340,7 +8340,7 @@ fn exposes_cap_drop_omission_empty_merge_override_recovery_and_sensitivity() -> 
         .service("empty")
         .and_then(ProjectService::cap_drop)
         .ok_or("explicit empty cap_drop expected")?;
-    assert!(empty.value().is_empty());
+    assert_eq!(empty.value().as_slice(), []);
     assert_eq!(empty.provenance().operation(), MergeOperation::Authored);
 
     let normal = view
@@ -8366,7 +8366,7 @@ fn exposes_cap_drop_omission_empty_merge_override_recovery_and_sensitivity() -> 
         .service("reset")
         .and_then(ProjectService::cap_drop)
         .ok_or("reset cap_drop expected")?;
-    assert!(reset.value().is_empty());
+    assert_eq!(reset.value().as_slice(), []);
     assert_eq!(reset.provenance().operation(), MergeOperation::Reset);
 
     let replacement = view
@@ -8481,7 +8481,7 @@ fn exposes_cap_add_omission_merge_recovery_and_independent_cap_drop() -> Result<
         .service("empty")
         .and_then(ProjectService::cap_add)
         .ok_or("explicit empty cap_add expected")?;
-    assert!(empty.value().is_empty());
+    assert_eq!(empty.value().as_slice(), []);
     assert_eq!(empty.provenance().operation(), MergeOperation::Authored);
 
     let normal = view
@@ -8517,7 +8517,7 @@ fn exposes_cap_add_omission_merge_recovery_and_independent_cap_drop() -> Result<
         .service("reset")
         .and_then(ProjectService::cap_add)
         .ok_or("reset cap_add expected")?;
-    assert!(reset.value().is_empty());
+    assert_eq!(reset.value().as_slice(), []);
     assert_eq!(reset.provenance().operation(), MergeOperation::Reset);
 
     let replacement = view
@@ -8778,7 +8778,7 @@ fn exposes_device_target_replacement_nested_provenance_reset_override_and_redact
         .service("reset")
         .and_then(ProjectService::devices)
         .ok_or("reset expected")?;
-    assert!(reset.value().is_empty());
+    assert_eq!(reset.value().as_slice(), []);
     assert_eq!(reset.provenance().operation(), MergeOperation::Reset);
     let overridden = view
         .service("overridden")
@@ -9119,7 +9119,7 @@ fn assert_effective_build_contexts(
         long.dockerfile().map(ProjectValue::value).map(String::as_str),
         Some("Dockerfile")
     );
-    assert!(long.unmodeled_fields().is_empty());
+    assert_eq!(long.unmodeled_fields(), []);
 
     let merged = view
         .service("merged")
@@ -9174,7 +9174,7 @@ fn assert_effective_build_contexts(
         overridden.target().map(ProjectValue::value).map(String::as_str),
         Some("")
     );
-    assert!(overridden.unmodeled_fields().is_empty());
+    assert_eq!(overridden.unmodeled_fields(), []);
 
     assert_malformed_and_conflicting_builds(view, result, base_id, override_id)
 }
@@ -9284,7 +9284,7 @@ fn retains_effective_build_tags_order_duplicates_and_partial_malformed_evidence(
     assert_appended_build_tags(appended, base_id, override_id);
     let reset = build_tags(view, "reset")?;
     assert_eq!(reset.provenance().operation(), MergeOperation::Reset);
-    assert!(reset.value().is_empty());
+    assert_eq!(reset.value().as_slice(), []);
     let overridden = build_tags(view, "overridden")?;
     assert_overridden_build_tags(overridden);
     let malformed = build_definition(view, "malformed")?;
@@ -9417,12 +9417,12 @@ fn retains_effective_build_platforms_order_duplicates_and_partial_malformed_evid
     assert_appended_build_platforms(build_platforms(view, "appended")?, base_id, override_id);
 
     let empty = build_platforms(view, "empty")?;
-    assert!(empty.value().is_empty());
+    assert_eq!(empty.value().as_slice(), []);
     assert_eq!(empty.provenance().operation(), MergeOperation::Authored);
     assert!(build_definition(view, "omitted")?.platforms().is_none());
     let reset = build_platforms(view, "reset")?;
     assert_eq!(reset.provenance().operation(), MergeOperation::Reset);
-    assert!(reset.value().is_empty());
+    assert_eq!(reset.value().as_slice(), []);
     let overridden = build_platforms(view, "overridden")?;
     assert_eq!(overridden.provenance().operation(), MergeOperation::Override);
     assert_eq!(
@@ -9600,7 +9600,7 @@ fn assert_effective_build_secrets(
         .secrets()
         .ok_or("reset build secrets expected")?;
     assert_eq!(reset.provenance().operation(), MergeOperation::Reset);
-    assert!(reset.value().is_empty());
+    assert_eq!(reset.value().as_slice(), []);
     let overridden = build_definition(view, "overridden")?
         .secrets()
         .ok_or("overridden build secrets expected")?;
@@ -10580,13 +10580,13 @@ fn assert_reset_and_overridden_build_cache_locations(view: &ProjectView) -> Resu
     let empty = build_definition(view, "empty")?;
     for locations in [empty.cache_from(), empty.cache_to()] {
         let locations = locations.ok_or("empty build cache locations expected")?;
-        assert!(locations.value().is_empty());
+        assert_eq!(locations.value().as_slice(), []);
         assert_eq!(locations.provenance().operation(), MergeOperation::Authored);
     }
     let reset = build_definition(view, "reset")?;
     for locations in [reset.cache_from(), reset.cache_to()] {
         let locations = locations.ok_or("reset build cache locations expected")?;
-        assert!(locations.value().is_empty());
+        assert_eq!(locations.value().as_slice(), []);
         assert_eq!(locations.provenance().operation(), MergeOperation::Reset);
     }
     let overridden = build_definition(view, "overridden")?;
@@ -11199,7 +11199,7 @@ fn assert_build_entitlement_recovery(
         .entitlements()
         .ok_or("reset build entitlements expected")?;
     assert_eq!(reset.provenance().operation(), MergeOperation::Reset);
-    assert!(reset.value().is_empty());
+    assert_eq!(reset.value().as_slice(), []);
     let overridden = build_definition(view, "overridden")?
         .entitlements()
         .ok_or("overridden build entitlements expected")?;
@@ -11460,7 +11460,7 @@ fn retains_effective_blkio_nested_provenance_recovery_sensitivity_and_tags() -> 
 
     let reset_rates = config("reset")?.value().device_read_bps().ok_or("reset rates")?;
     assert_eq!(reset_rates.provenance().operation(), MergeOperation::Reset);
-    assert!(reset_rates.value().is_empty());
+    assert_eq!(reset_rates.value().as_slice(), []);
 
     let overridden = config("overridden")?;
     assert_eq!(overridden.provenance().operation(), MergeOperation::Override);

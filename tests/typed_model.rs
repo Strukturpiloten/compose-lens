@@ -2961,7 +2961,7 @@ fn types_raw_security_options_and_narrow_candidates_with_recovery() -> Result<()
         .service("empty-sequence")
         .and_then(compose_lens::model::Service::security_options)
         .ok_or("explicit empty security_opt expected")?;
-    assert!(empty.items().is_empty());
+    assert_eq!(empty.items(), []);
     assert!(!empty.span().range().is_empty());
 
     let exact = document
@@ -3291,7 +3291,7 @@ fn types_dns_options_as_an_ordered_unique_string_sequence_with_loss_aware_recove
         .service("empty")
         .and_then(compose_lens::model::Service::dns_options)
         .ok_or("explicit empty dns_opt expected")?;
-    assert!(empty.items().is_empty());
+    assert_eq!(empty.items(), []);
     assert!(!empty.span().range().is_empty());
 
     let exact = document
@@ -3955,7 +3955,7 @@ fn types_cap_add_as_an_exact_string_sequence_with_loss_aware_recovery() -> Resul
         .service("empty")
         .and_then(compose_lens::model::Service::cap_add)
         .ok_or("explicit empty cap_add expected")?;
-    assert!(empty.items().is_empty());
+    assert_eq!(empty.items(), []);
     assert_eq!(empty.span().source_id(), SourceId::new(78));
 
     let exact = document
@@ -4069,7 +4069,7 @@ fn types_cap_drop_as_an_exact_string_sequence_with_loss_aware_recovery() -> Resu
         .service("empty")
         .and_then(compose_lens::model::Service::cap_drop)
         .ok_or("explicit empty cap_drop expected")?;
-    assert!(empty.items().is_empty());
+    assert_eq!(empty.items(), []);
     assert_eq!(empty.span().source_id(), SourceId::new(77));
 
     let exact = document
@@ -4751,7 +4751,7 @@ fn retains_an_explicit_container_name_as_a_source_aware_scalar() -> Result<(), B
         service.container_name().map(|name| name.value().as_str()),
         Some("application-web")
     );
-    assert!(service.unknown_fields().is_empty());
+    assert_eq!(service.unknown_fields(), []);
     Ok(())
 }
 
@@ -5172,8 +5172,8 @@ fn retains_service_label_mapping_and_sequence_forms() -> Result<(), Box<dyn std:
             "com.example.equals=left=right",
         ]
     );
-    assert!(mapping.unknown_fields().is_empty());
-    assert!(sequence.unknown_fields().is_empty());
+    assert_eq!(mapping.unknown_fields(), []);
+    assert_eq!(sequence.unknown_fields(), []);
     Ok(())
 }
 
@@ -6047,7 +6047,7 @@ fn diagnoses_invalid_ipam_shapes_while_retaining_valid_siblings_extensions_and_u
         Some("false")
     );
     assert!(mixed.config()[1].gateway().is_none());
-    assert!(mixed.config()[1].aux_addresses().is_empty());
+    assert_eq!(mixed.config()[1].aux_addresses(), []);
     assert_eq!(mixed.extension_fields().len(), 1);
     assert_eq!(mixed.unknown_fields().len(), 1);
     assert!(
@@ -6240,10 +6240,10 @@ fn rejects_explicit_empty_strings_as_resource_definitions() -> Result<(), Box<dy
     assert!(syntax.is_valid(), "{:#?}", syntax.diagnostics());
     assert!(!parsed.is_valid());
     assert_eq!(resource_diagnostics, 4);
-    assert!(document.networks().is_empty());
-    assert!(document.volumes().is_empty());
-    assert!(document.configs().is_empty());
-    assert!(document.secrets().is_empty());
+    assert_eq!(document.networks(), []);
+    assert_eq!(document.volumes(), []);
+    assert_eq!(document.configs(), []);
+    assert_eq!(document.secrets(), []);
     Ok(())
 }
 
@@ -6933,7 +6933,7 @@ fn retains_raw_build_platforms_with_empty_and_partial_malformed_recovery() -> Re
             .collect::<Vec<_>>(),
         ["linux/amd64", "7", "linux/amd64"]
     );
-    assert!(authored_build_platforms(document, "empty")?.is_empty());
+    assert_eq!(authored_build_platforms(document, "empty")?, []);
     let malformed_form = document
         .service("malformed-form")
         .and_then(compose_lens::model::Service::build)

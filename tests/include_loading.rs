@@ -28,11 +28,7 @@ impl FixtureLoader {
 
 impl IncludeLoader for FixtureLoader {
     fn load_include(&self, request: &IncludeRequest) -> Result<IncludedProjectInput, IncludeLoadError> {
-        let path = request
-            .paths()
-            .first()
-            .map(|path| path.value().clone())
-            .unwrap_or_default();
+        let path = request.paths().first().map_or_default(|path| path.value().clone());
         self.calls.borrow_mut().push(path.clone());
         self.results
             .get(&path)
@@ -270,7 +266,7 @@ fn public_consumer_traverses_effective_includes_depth_first_with_raw_context() {
         resolution.requests()[2].declaration_origin().map(DocumentOrigin::label),
         Some("root.compose.yaml")
     );
-    assert!(resolution.diagnostics().is_empty());
+    assert_eq!(resolution.diagnostics(), []);
 }
 
 #[test]
@@ -320,8 +316,8 @@ fn applies_no_interpolation_multifile_reset_and_override_before_requesting() {
 
     let reset = IncludeResolution::load(reset_root, &loader);
     assert_eq!(loader.calls.borrow().as_slice(), ["new.yaml"]);
-    assert!(reset.requests().is_empty());
-    assert!(reset.edges().is_empty());
+    assert_eq!(reset.requests(), []);
+    assert_eq!(reset.edges(), []);
 }
 
 #[test]
@@ -375,7 +371,7 @@ fn retains_unloaded_empty_root_and_child_nodes_for_graph_integrity() {
     assert_eq!(child_resolution.edges().len(), 1);
     assert_eq!(child_resolution.edges()[0].child().as_str(), "empty-child");
     assert_eq!(child_resolution.nodes()[1].identity().as_str(), "empty-child");
-    assert!(child_resolution.nodes()[1].origins().is_empty());
+    assert_eq!(child_resolution.nodes()[1].origins(), []);
     assert!(child_resolution.nodes()[1].loaded_project().is_none());
     assert!(codes(&child_resolution).contains(&INCLUDE_EMPTY_RESULT.as_str()));
 
@@ -385,9 +381,9 @@ fn retains_unloaded_empty_root_and_child_nodes_for_graph_integrity() {
     );
     assert_eq!(root_resolution.nodes().len(), 1);
     assert_eq!(root_resolution.nodes()[0].identity().as_str(), "empty-root");
-    assert!(root_resolution.nodes()[0].origins().is_empty());
+    assert_eq!(root_resolution.nodes()[0].origins(), []);
     assert!(root_resolution.nodes()[0].loaded_project().is_none());
-    assert!(root_resolution.edges().is_empty());
+    assert_eq!(root_resolution.edges(), []);
 }
 
 #[test]
@@ -516,7 +512,7 @@ fn composes_nested_definitions_after_each_nodes_multifile_merge() {
         .with_result("grandchild.yaml", Ok(grandchild));
 
     let composed = IncludeResolution::load(root, &loader).compose();
-    assert!(!composed.compositions().is_empty());
+    assert_ne!(composed.compositions(), []);
     let root = &composed.compositions()[0];
 
     assert!(composed.is_complete());
@@ -567,7 +563,7 @@ fn keeps_parent_and_first_sibling_definitions_on_every_namespace_conflict() {
         .with_result("b.yaml", Ok(input("b", 112, "b.yaml", "b-directory", definitions)));
 
     let composed = IncludeResolution::load(root, &loader).compose();
-    assert!(!composed.compositions().is_empty());
+    assert_ne!(composed.compositions(), []);
     let root = &composed.compositions()[0];
 
     assert!(!composed.is_complete());
@@ -623,7 +619,7 @@ fn keeps_the_first_child_definition_when_later_siblings_collide() {
         .with_result("b.yaml", Ok(input("b", 117, "b.yaml", "b-directory", definitions)));
 
     let composed = IncludeResolution::load(root, &loader).compose();
-    assert!(!composed.compositions().is_empty());
+    assert_ne!(composed.compositions(), []);
     let root = &composed.compositions()[0];
 
     assert_eq!(composed.conflicts().len(), 6);
@@ -689,7 +685,7 @@ fn recovers_other_imports_when_an_include_is_malformed_empty_or_cyclic() {
     assert!(resolution.edges()[3].is_cycle());
     assert_eq!(resolution.edges()[3].child_node_index(), 0);
     let composed = resolution.compose();
-    assert!(!composed.compositions().is_empty());
+    assert_ne!(composed.compositions(), []);
     let root = &composed.compositions()[0];
 
     assert!(!composed.is_complete());
@@ -731,7 +727,7 @@ fn plans_root_and_default_child_directories_without_invoking_policy() {
             .map(|directory| directory.to_string_lossy()),
         Some("child-directory".into())
     );
-    assert!(resolver.calls.into_inner().is_empty());
+    assert_eq!(resolver.calls.into_inner(), [] as [DirectoryCall; 0]);
 }
 
 #[test]
@@ -842,7 +838,7 @@ fn defaults_to_the_first_child_document_directory_and_leaves_resources_unmodifie
             .map(|directory| directory.to_string_lossy()),
         Some("first-directory".into())
     );
-    assert!(resolver.calls.into_inner().is_empty());
+    assert_eq!(resolver.calls.into_inner(), [] as [DirectoryCall; 0]);
     assert!(
         resolution.nodes()[1]
             .project_view()
@@ -1143,5 +1139,5 @@ fn plans_only_accepted_occurrences_after_denied_failed_and_empty_include_results
             .iter()
             .any(|diagnostic| diagnostic.code() == INCLUDE_EMPTY_RESULT)
     );
-    assert!(resolver.calls.into_inner().is_empty());
+    assert_eq!(resolver.calls.into_inner(), [] as [DirectoryCall; 0]);
 }

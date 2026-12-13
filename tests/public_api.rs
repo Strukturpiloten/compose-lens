@@ -460,7 +460,7 @@ fn exposes_authored_and_effective_build_context_contracts() -> Result<(), Box<dy
     );
     assert_public_build_sequences(authored_long, definition)?;
     assert_public_build_secrets(definition)?;
-    assert!(definition.unmodeled_fields().is_empty());
+    assert_eq!(definition.unmodeled_fields(), []);
     Ok(())
 }
 
@@ -4349,7 +4349,7 @@ fn unevaluated_interpolation_inspection_exposes_native_segments_and_explicit_eli
     let span = SourceSpan::new(SourceId::new(189), 10, 40).ok_or("containing scalar span")?;
     let result = inspect_interpolation(InterpolationInput::new("prefix-$$-$NAME", span))?;
     assert!(result.is_valid());
-    assert!(result.diagnostics().is_empty());
+    assert_eq!(result.diagnostics(), []);
     assert_eq!(result.span(), span);
     let InterpolationSegment::Literal(literal) = &result.segments()[0] else {
         return Err("literal segment".into());

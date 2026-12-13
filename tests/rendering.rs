@@ -216,7 +216,7 @@ fn rejects_a_profile_selection_from_another_project() -> Result<(), Box<dyn std:
     let rendered = render_canonical(&rendered_project, Some(&selection));
 
     assert!(!rendered.is_valid());
-    assert!(rendered.output().is_empty());
+    assert_eq!(rendered.output(), "");
     assert!(
         rendered
             .diagnostics()

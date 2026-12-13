@@ -1202,8 +1202,7 @@ fn load_include_node(
     let items = project_view
         .as_ref()
         .and_then(ProjectView::include)
-        .map(|includes| includes.value().items().to_vec())
-        .unwrap_or_default();
+        .map_or_default(|includes| includes.value().items().to_vec());
     let node_index = resolution.nodes.len();
     resolution.nodes.push(IncludeNode {
         index: node_index,
