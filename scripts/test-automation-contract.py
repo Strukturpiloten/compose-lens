@@ -589,7 +589,10 @@ class ConsumerContractTests(unittest.TestCase):
                     if match.groupdict().get("depName") == "cargo-llvm-cov"
                 )
         self.assertEqual(owners, ["Update versioned Dev Container tools"])
-        exception = config["packageRules"][-1]
+        # The temporary hold follows the coverage exception and matches a different identity.
+        *_, exception, automation_hold = config["packageRules"]
+        self.assertEqual(automation_hold["matchDatasources"], ["github-digest"])
+        self.assertEqual(automation_hold["matchPackageNames"], ["Strukturpiloten/boxferry"])
         self.assertEqual(
             {key: value for key, value in exception.items() if key != "description"},
             {
@@ -1453,12 +1456,12 @@ for (const dep of [...nativeRows, ...customRows]) {
 assert.equal(active.length, 0, 'consumer must have no independent Node lookup route');
 // Raw native/custom rows are retained even when a narrow rule disables their update route.
 // This proves fixed discovery and Action-SHA eligibility independently.
-async function ownership(contents, file, configuration = config) {
+async function ownership(contents, file, configuration = config, updateType = 'patch') {
   const found = [];
   async function retain(dependency, manager) {
     const rawDependency = { ...dependency };
     normalizeDepNames(dependency);
-    const effective = await applyPackageRules({ ...configuration, ...dependency, manager, packageFile: file, updateType: 'patch' });
+    const effective = await applyPackageRules({ ...configuration, ...dependency, manager, packageFile: file, updateType });
     found.push({ ...(dependency.depName === 'cargo-llvm-cov' ? { rawDependency, normalizedDependency: dependency, effectiveConfiguration: effective } : {}), manager, depName: dependency.depName, packageName: dependency.packageName,
       depType: dependency.depType, datasource: dependency.datasource,
       currentValue: dependency.currentValue, currentDigest: dependency.currentDigest,
@@ -1611,6 +1614,18 @@ const unnormalizedCoverage = await applyPackageRules({ ...config, ...coverageDep
 assert.equal(unnormalizedCoverage.enabled, false, 'raw extraction lacks production normalization and cannot prove the exception');
 const coverageOwnership = { normalization: { module: 'dist/' + normalizerModule, sha256: normalizerSha256, unnormalizedEnabled: unnormalizedCoverage.enabled }, ownerCount: coverageOwners.length, exactReplacement: true,
   policy: coveragePolicy, heldTools, featureHeld: featurePolicy.enabled === false, obsoleteInstallOwners: 0 };
+// Remove only this rule when unattended writer adoption is verified, then restore
+// the inherited automerge expectation for the actual source slots.
+const { description: holdDescription, ...automationHold } = local.packageRules.at(-1);
+assert.ok(holdDescription);
+assert.deepEqual(automationHold, {
+  matchManagers: ['github-actions', 'custom.regex'],
+  matchDatasources: ['github-digest'],
+  matchPackageNames: ['Strukturpiloten/boxferry'],
+  matchCurrentValue: '/^automation-v1$/',
+  automerge: false,
+}, 'the final local rule must hold only the automation-v1 digest for both owners');
+const withoutAutomationHold = { ...config, packageRules: config.packageRules.slice(0, -1) };
 // Every source revision occurrence retains its existing native/custom owner.
 const sourceRevision = JSON.parse(fs.readFileSync(path.join(source, '.github/automation.json'), 'utf8')).revision;
 const sourcePinOwners = [];
@@ -1619,18 +1634,25 @@ for (const file of ['.github/automation.json', '.github/renovate.json',
   const contents = fs.readFileSync(path.join(source, file), 'utf8');
   const count = contents.split(sourceRevision).length - 1;
   if (!count) continue;
-  const rows = (await ownership(contents, file)).filter(row => row.depName === 'Strukturpiloten/boxferry');
+  const rows = (await ownership(contents, file, config, 'digest')).filter(row => row.depName === 'Strukturpiloten/boxferry');
+  const inheritedRows = (await ownership(contents, file, withoutAutomationHold, 'digest')).filter(row => row.depName === 'Strukturpiloten/boxferry');
   assert.equal(rows.length, count, 'each immutable automation occurrence needs one owner in ' + file);
-  for (const row of rows) {
+  assert.equal(inheritedRows.length, count, file);
+  for (const [index, row] of rows.entries()) {
+    assert.equal(row.datasource, 'github-digest', file);
+    assert.equal(row.currentValue, 'automation-v1', file);
     assert.equal(row.currentDigest, sourceRevision, file);
     assert.equal(row.enabled, true, file);
     assert.equal(row.groupName, 'Shared BoxFerry automation', file);
     assert.equal(row.minimumReleaseAge, '0 days', file);
-    assert.equal(row.automerge, true, file);
+    assert.equal(inheritedRows[index].automerge, true, file);
+    assert.deepEqual(row, { ...inheritedRows[index], automerge: false }, file);
     assert.equal(row.approval, false, file);
   }
-  sourcePinOwners.push({ file, declaredOccurrences: count, rows });
+  sourcePinOwners.push({ file, declaredOccurrences: count, rows, inheritedRows });
 }
+assert.deepEqual([...new Set(sourcePinOwners.flatMap(({ rows }) => rows.map(row => row.manager)))].sort(),
+  ['github-actions', 'regex']);
 const policyCases = [];
 for (const [label, dependency, expectedAge, fixed] of [
   ['ordinary Rust', { manager: 'cargo', datasource: 'crate', packageName: 'serde', packageFile: 'Cargo.toml' }, '3 days', false],
@@ -1638,8 +1660,9 @@ for (const [label, dependency, expectedAge, fixed] of [
   ['similarly named third-party crate', { manager: 'cargo', datasource: 'crate', packageName: 'podman-lens-extra', packageFile: 'Cargo.toml' }, '3 days', false],
   ['fixed provider bootstrap', { manager: 'custom.regex', datasource: 'pypi', packageName: 'PyYAML', packageFile: 'conformance/provider-config-matrix.toml' }, '3 days', true],
   ['ordinary development Python', { manager: 'pep621', datasource: 'pypi', packageName: 'ruff', packageFile: 'pyproject.toml' }, '3 days', false],
+  ['different BoxFerry ref', { manager: 'github-actions', datasource: 'github-digest', packageName: 'Strukturpiloten/boxferry', packageFile: fileName, currentValue: 'main', updateType: 'digest' }, '0 days', false],
 ]) {
-  const effective = await applyPackageRules({ ...config, ...dependency, updateType: 'patch' });
+  const effective = await applyPackageRules({ ...config, updateType: 'patch', ...dependency });
   assert.equal(effective.minimumReleaseAge, expectedAge, label);
   assert.equal(effective.dependencyDashboardApproval, false, label);
   assert.equal(effective.enabled === false, fixed, label);
