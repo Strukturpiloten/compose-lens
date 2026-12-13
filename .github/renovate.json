@@ -143,6 +143,14 @@
       "matchFileNames": [".devcontainer/Dockerfile"],
       "matchPackageNames": ["cargo-llvm-cov"],
       "enabled": true
+    },
+    {
+      "description": "Require manual admission for the shared automation-v1 digest until unattended writer adoption is verified",
+      "matchManagers": ["github-actions", "custom.regex"],
+      "matchDatasources": ["github-digest"],
+      "matchPackageNames": ["Strukturpiloten/boxferry"],
+      "matchCurrentValue": "/^automation-v1$/",
+      "automerge": false
     }
   ]
 }
