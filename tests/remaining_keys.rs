@@ -224,7 +224,7 @@ fn rejects_non_string_structured_members_and_requires_an_exec_command() -> Resul
         .ok_or("model definition expected")?;
     assert_eq!(definition.unmodeled_fields().len(), 3);
     let app = document.service("app").ok_or("service expected")?;
-    assert!(!app.models().ok_or("models expected")?.unmodeled_fields().is_empty());
+    assert_ne!(app.models().ok_or("models expected")?.unmodeled_fields(), []);
     let gpus = app.gpus().ok_or("GPU selectors expected")?;
     assert_eq!(gpus.unmodeled_items().len(), 1);
     let Gpus::Devices { devices, .. } = gpus else {
@@ -255,7 +255,7 @@ fn rejects_non_string_structured_members_and_requires_an_exec_command() -> Resul
             .any(|diagnostic| diagnostic.code() == DEVELOP_WATCH_EXEC_MISSING_COMMAND)
     );
     let view = result.view().ok_or("view expected")?;
-    assert!(!view.unmodeled_fields().is_empty());
+    assert_ne!(view.unmodeled_fields(), []);
     assert!(
         view.unmodeled_fields()
             .iter()

@@ -34,7 +34,7 @@ fn direct_references_are_unevaluated_and_ranges_are_decoded_utf8_offsets() -> Te
     let input = "ä-$HOME/${USER}-雪";
     let result = inspect(input)?;
     assert!(result.is_valid());
-    assert!(result.diagnostics().is_empty());
+    assert_eq!(result.diagnostics(), []);
     assert_eq!(result.original(), input);
     assert_eq!(result.range(), 0..20);
     assert_eq!(result.span(), span()?);
@@ -84,7 +84,7 @@ fn all_native_operators_and_nested_operands_keep_syntax_without_branch_selection
         let text = format!("${{MISSING{spelling}operand-$OTHER}}");
         let result = inspect(&text)?;
         assert!(result.is_valid());
-        assert!(result.diagnostics().is_empty());
+        assert_eq!(result.diagnostics(), []);
         let InterpolationSegment::Reference(reference) = &result.segments()[0] else {
             return Err("operator reference".into());
         };

@@ -608,7 +608,7 @@ fn generates_network_attachment_address_omission_combinations_with_aliases_and_p
     );
 
     let omitted = generated_network(&generated, "omitted")?;
-    assert!(omitted.aliases().is_empty());
+    assert_eq!(omitted.aliases(), []);
     assert!(omitted.ipv4_address().is_none());
     assert!(omitted.ipv6_address().is_none());
     let ipv4 = generated_network(&generated, "ipv4-only")?;
@@ -1989,7 +1989,7 @@ fn generates_cap_drop_with_explicit_empty_order_validation_and_redaction() -> Re
         .service("empty")
         .and_then(compose_lens::model::Service::cap_drop)
         .ok_or("parse-back explicit empty cap_drop expected")?;
-    assert!(generated_empty.items().is_empty());
+    assert_eq!(generated_empty.items(), []);
     assert!(
         generated
             .document()

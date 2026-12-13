@@ -55,7 +55,7 @@ fn retains_resource_metadata_deprecated_external_names_and_typed_develop_exec() 
     assert!(matches!(config.external(), Some(ResourceExternal::NameMapping(mapping)) if mapping.name().is_some()));
     let secret = document.secrets().first().ok_or("secret expected")?;
     assert_eq!(secret.driver().map(|value| value.value().as_str()), Some("vault"));
-    assert!(!secret.driver_opts().is_empty());
+    assert_ne!(secret.driver_opts(), []);
     assert!(matches!(secret.labels(), Some(Labels::Map { entries, .. }) if entries.len() == 1));
     assert_eq!(
         secret.template_driver().map(|value| value.value().as_str()),
@@ -153,7 +153,7 @@ fn requires_non_empty_gpu_capabilities_at_authored_and_effective_boundaries() ->
             compose_lens::model::Gpus::All(_) => None,
         })
         .ok_or("scalar GPU selector expected")?;
-    assert!(scalar.capabilities().is_empty());
+    assert_eq!(scalar.capabilities(), []);
     assert_eq!(scalar.unmodeled_fields().len(), 1);
 
     let loaded = LoadedProject::load([
