@@ -90,7 +90,7 @@ for tool in "${tools[@]}"; do
   fi
 done
 
-if ! rustup component list --installed | grep -q '^llvm-tools-'; then
+if ! rustup component list --installed | grep '^llvm-tools-' > /dev/null; then
   printf 'ComposeLens Dev Container is missing Rust component: llvm-tools-preview\n' >&2
   exit 1
 fi
