@@ -82,8 +82,8 @@
     }
   ],
   "extends": [
-    "github>Strukturpiloten/boxferry//renovate-presets/common#a2b0a4b79ef890076a7868a3eca30ed2cf5d7dff",
-    "github>Strukturpiloten/boxferry//renovate-presets/rust#a2b0a4b79ef890076a7868a3eca30ed2cf5d7dff"
+    "github>Strukturpiloten/boxferry//renovate-presets/common#5edf8dcf39275d0f3dfc49a4e9883bfb328d8e0d",
+    "github>Strukturpiloten/boxferry//renovate-presets/rust#5edf8dcf39275d0f3dfc49a4e9883bfb328d8e0d"
   ],
   "packageRules": [
     {
