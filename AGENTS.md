@@ -2,6 +2,25 @@
 
 Applies throughout ComposeLens.
 
+## Shared engineering workflow
+
+BoxFerry and the five Lens projects follow the [shared Orca agent guide](docs/development/orca-agents.md).
+Containers and Website follow their own workflows. The BoxFerry Architect (Astra at `xhigh`)
+leads Development, Maintenance, and Integration. The four-worker limit spans all eight projects
+and includes nested workers and reservations. Use quiet direct handoffs and one event-first
+monitor, with Luna at `medium` for routine reads.
+
+BoxFerry owns the guide, the [local Codex configuration](.codex/config.toml), and these six local
+profiles. Keep all eight files identical to the approved BoxFerry copies. Each link pairs the TOML
+`name` with its canonical filename.
+
+- [`implementation_worker`](.codex/agents/implementation-worker.toml)
+- [`integration_worker`](.codex/agents/integration-worker.toml)
+- [`presentation_worker`](.codex/agents/presentation-worker.toml)
+- [`reviewer`](.codex/agents/reviewer.toml)
+- [`specification_researcher`](.codex/agents/specification-researcher.toml)
+- [`verifier`](.codex/agents/verifier.toml)
+
 ## Read before changing the repository
 
 Always read:
@@ -90,9 +109,9 @@ checks or lints. Provider capture is explicit, ignored by ordinary tests, and do
 
 ## GitHub issue-to-PR workflow
 
-Integration inspects status and the full diff, preserves unrelated work, searches for duplicates,
-and opens one focused issue when needed. Fetch `origin/main`, synchronize local `main` safely,
-and branch `TheRealBecks/issue<NUMBER>` from the assigned base.
+Integration follows the shared issue-to-PR sequence. Inspect status and the full diff, preserve
+unrelated work, and check for duplicate issues and pull requests. Open one focused issue when
+needed and use `TheRealBecks/issue<NUMBER>` for issue branches from the assigned base.
 
 Run applicable formatting, lint, and whitespace checks on changed files after the final edit,
 before committing and before opening or updating an ordinary pull request. Use the
@@ -102,8 +121,8 @@ validation and release qualification requirements.
 
 Stage explicit in-scope paths, run `git diff --cached --check`, and verify that the staged content
 matches the reviewed diff and validation evidence. Make one intentional commit, push, and open a
-ready pull request with `Closes #<NUMBER>`. Read back and report issue, branch, commit, validation,
-URL, and checks.
+ready pull request with `Closes #<NUMBER>` when working from an issue.
+Read back and report the issue, branch, commit, validation, URL, and checks.
 
 Use `feat`, `fix`, `perf`, `refactor`, or `revert` only for release-worthy code changes. Use
 `docs`, `test`, `ci`, `build`, `style`, or `chore` for documentation and maintenance so
@@ -121,6 +140,8 @@ The maintainer grants standing authorization for assigned work only in these rep
 - `Strukturpiloten/quadlet-lens`
 - `Strukturpiloten/boxferry-website`
 - `Strukturpiloten/docker-lens`
+- `Strukturpiloten/kubernetes-lens`
+- `Strukturpiloten/containers`
 
 The explicit allowlist governs issues, pull requests, branches, settings, and workflows. An
 upstream link or discovered checkout confers no authority. Keep to the assigned scope and later
@@ -148,26 +169,10 @@ the normal protected merge process with an exact-head safeguard and honor branch
 administrator overrides. Read back the merged state and merge commit, synchronize local `main`
 with `origin/main`, and verify [cleanup](docs/development-environment.md#worktree-cleanup).
 
-## Multi-agent coordination
-
-- Delegate only concrete, bounded, independently verifiable work. Writers need separate checkouts
-  and an agreed public contract; never use two in one checkout. Research/review is read-only.
-- Run a verifier only after writing is complete; it reports failures without edits. The Architect owns
-  architectural and cross-repository API decisions.
-
 ## Agent roles and verification
 
-For primary-agent and worker-role definitions and model selection, consult
-[BoxFerry's agent policy](https://github.com/Strukturpiloten/boxferry/blob/main/AGENTS.md#repository-and-github-scope)
-and [BoxFerry's role definitions](https://github.com/Strukturpiloten/boxferry/tree/main/.codex/agents).
-
-- Before delegation, define contract, repository, checkout, and file ownership.
-  Use up to eight concurrent subagents plus the primary manager (nine agents in total), subject to
-  the session's actual runtime limit. Eight is a ceiling, not a target or eight distinct roles:
-  several subagents may use the same role for independent tasks. Do not create nested agents to evade
-  the limit.
-- The reviewer checks the original requirements and independent expected results, not just agreement
-  between the implementation and its tests.
+- Writers need separate checkouts and an agreed public contract. Research and review are read-only.
+- The reviewer checks the original requirements and independent expected results.
 - After writing finishes, the verifier runs assigned checks without tracked-file edits. For an
   ordinary pull request, check applicable formatting, lint, and whitespace on changed files.
   Run local tests or full local CI only when assigned. Ignored build artifacts and caches are

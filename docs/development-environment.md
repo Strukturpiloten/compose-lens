@@ -41,8 +41,8 @@ compiler declarations keep their existing ordinary owners even when an image con
 ## Local checks for ordinary pull requests
 
 Use the [changed-file checks](testing.md#local-validation-before-a-pull-request) before opening or
-updating an ordinary pull request. The issue-to-PR sequence and ownership rules are canonical in
-[`AGENTS.md`](../AGENTS.md).
+updating an ordinary pull request. Follow the [local issue-to-PR sequence and ownership rules](../AGENTS.md#github-issue-to-pr-workflow)
+and the [shared Orca agent guide](development/orca-agents.md).
 
 ## Optional complete local validation
 
@@ -147,10 +147,10 @@ with `git worktree list --porcelain` and check `git status --short --branch`.
 
 ## Agent-assisted verification
 
-Follow the coordination, permissions, and workflow rules in [`AGENTS.md`](../AGENTS.md) and consult
-[BoxFerry's agent policy](https://github.com/Strukturpiloten/boxferry/blob/main/AGENTS.md#repository-and-github-scope)
-for primary-agent and worker-role definitions. Reload or start a new trusted project session after
-updating configuration. An explicit session override can take precedence.
+Use the [shared Orca agent guide](development/orca-agents.md) and the [local Codex configuration](../.codex/config.toml)
+for team roles and model selection. [`AGENTS.md`](../AGENTS.md) lists the local profiles. Reload
+or start a new trusted project session after updating configuration. An explicit session override
+can take precedence.
 
 Verifiers run assigned checks without editing tracked files. Use `./scripts/check-all.sh --check`
 when full local CI is assigned. The default command (or `--fix`) formats first. Both modes run the

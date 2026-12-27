@@ -613,10 +613,14 @@ fn issue_to_pr_workflow_requires_applicable_changed_file_checks() -> Result<(), 
             "AGENTS.md",
             &[
                 "## GitHub issue-to-PR workflow",
+                "check for duplicate issues and pull requests",
                 "Run applicable formatting, lint, and whitespace checks on changed files after the final edit",
                 "before opening or updating an ordinary pull request",
                 "Local tests and full local CI are optional for ordinary pull requests",
-                "ready pull request",
+                "Stage explicit in-scope paths, run `git diff --cached --check`",
+                "matches the reviewed diff and validation evidence",
+                "ready pull request with `Closes #<NUMBER>`",
+                "Read back and report the issue, branch, commit, validation, URL, and checks.",
                 "The Architect records one scoped Integration writer for Git, GitHub, and worktree writes",
             ][..],
         ),
@@ -626,7 +630,8 @@ fn issue_to_pr_workflow_requires_applicable_changed_file_checks() -> Result<(), 
                 "## Optional complete local validation",
                 "./scripts/check-all.sh",
                 "invalidates the result",
-                "issue-to-PR sequence and ownership rules are canonical",
+                "[local issue-to-PR sequence and ownership rules](../AGENTS.md#github-issue-to-pr-workflow)",
+                "](development/orca-agents.md)",
             ][..],
         ),
     ] {
@@ -1758,28 +1763,140 @@ fn walk_markdown_files(root: &Path) -> Result<BTreeSet<PathBuf>, String> {
 }
 
 #[test]
-fn agent_definitions_live_in_boxferry() -> Result<(), Box<dyn std::error::Error>> {
+fn shared_agent_configuration_and_profiles_are_local() -> Result<(), Box<dyn std::error::Error>> {
+    let roles = [
+        (
+            "implementation-worker.toml",
+            "implementation_worker",
+            "gpt-6.2-sol",
+            "high",
+            "workspace-write",
+        ),
+        (
+            "integration-worker.toml",
+            "integration_worker",
+            "gpt-6.2-sol",
+            "high",
+            "workspace-write",
+        ),
+        (
+            "presentation-worker.toml",
+            "presentation_worker",
+            "gpt-6.1-terra",
+            "medium",
+            "workspace-write",
+        ),
+        ("reviewer.toml", "reviewer", "gpt-6.2-sol", "high", "read-only"),
+        (
+            "specification-researcher.toml",
+            "specification_researcher",
+            "gpt-6.2-sol",
+            "high",
+            "read-only",
+        ),
+        ("verifier.toml", "verifier", "gpt-6-luna", "medium", "workspace-write"),
+    ];
     let codex = repository_root().join(".codex");
-    assert!(!codex.join("agents").try_exists()?, "worker roles belong in BoxFerry");
+    let config_path = codex.join("config.toml");
+    assert!(
+        config_path.symlink_metadata()?.is_file(),
+        "expected a local Codex config file"
+    );
+    let config: toml::Value = toml::from_str(&fs::read_to_string(config_path)?)?;
+    assert_eq!(config.get("model").and_then(toml::Value::as_str), Some("gpt-6.2-sol"));
+    assert_eq!(
+        config.get("model_reasoning_effort").and_then(toml::Value::as_str),
+        Some("medium")
+    );
+    let agents = config.get("agents").ok_or("missing local agent settings")?;
+    assert_eq!(agents.get("enabled").and_then(toml::Value::as_bool), Some(true));
+    assert_eq!(
+        agents
+            .get("max_concurrent_threads_per_session")
+            .and_then(toml::Value::as_integer),
+        Some(4),
+        "the local worker limit must match the shared ceiling",
+    );
+    assert_eq!(
+        agents.get("default_subagent_model").and_then(toml::Value::as_str),
+        Some("gpt-6.2-sol")
+    );
+    assert_eq!(
+        agents
+            .get("default_subagent_reasoning_effort")
+            .and_then(toml::Value::as_str),
+        Some("medium")
+    );
 
-    let config = codex.join("config.toml");
-    if config.try_exists()? {
-        let config: toml::Value = toml::from_str(&fs::read_to_string(config)?)?;
-        for key in ["model", "model_reasoning_effort", "agents"] {
-            assert!(config.get(key).is_none(), "agent setting {key} belongs in BoxFerry");
-        }
-    }
+    let profiles = codex.join("agents");
+    assert!(
+        profiles.symlink_metadata()?.is_dir(),
+        "expected a local agent profile directory"
+    );
+    let actual = fs::read_dir(&profiles)?
+        .map(|entry| entry.map(|file| file.file_name()))
+        .collect::<Result<BTreeSet<_>, _>>()?;
+    let expected = roles
+        .iter()
+        .map(|&(filename, ..)| std::ffi::OsString::from(filename))
+        .collect::<BTreeSet<_>>();
+    assert_eq!(
+        actual, expected,
+        "expected exactly the six approved agent profile files"
+    );
 
     let instructions = read_repository_file("AGENTS.md")?;
-    assert!(instructions.contains("https://github.com/Strukturpiloten/boxferry/tree/main/.codex/agents"));
+    for (filename, role, model, effort, sandbox) in roles {
+        let path = profiles.join(filename);
+        assert!(
+            path.symlink_metadata()?.is_file(),
+            "expected a local profile file for {role}"
+        );
+        let profile: toml::Value = toml::from_str(&fs::read_to_string(path)?)?;
+        for (key, expected) in [
+            ("name", role),
+            ("model", model),
+            ("model_reasoning_effort", effort),
+            ("sandbox_mode", sandbox),
+        ] {
+            assert_eq!(
+                profile.get(key).and_then(toml::Value::as_str),
+                Some(expected),
+                "{role} {key}"
+            );
+        }
+        for key in ["description", "developer_instructions"] {
+            assert!(
+                profile
+                    .get(key)
+                    .and_then(toml::Value::as_str)
+                    .is_some_and(|text| !text.trim().is_empty()),
+                "{role} must define {key}"
+            );
+        }
+        assert!(
+            instructions.contains(&format!("[`{role}`](.codex/agents/{filename})")),
+            "missing local link from {role} to {filename}"
+        );
+    }
+
+    read_repository_file("docs/development/orca-agents.md")?;
+    assert!(instructions.contains("](docs/development/orca-agents.md)"));
+    assert!(instructions.contains("](.codex/config.toml)"));
+    Ok(())
+}
+
+#[test]
+fn agent_coordination_retains_independent_compose_lens_verification() -> Result<(), String> {
+    let instructions = read_repository_file("AGENTS.md")?;
     let instructions = instructions.split_whitespace().collect::<Vec<_>>().join(" ");
     for required in [
         "Writers need separate checkouts",
-        "Research/review is read-only",
-        "Use up to eight concurrent subagents plus the primary manager (nine agents in total), subject to the session's actual runtime limit",
-        "Eight is a ceiling, not a target or eight distinct roles",
-        "several subagents may use the same role for independent tasks",
-        "Do not create nested agents to evade the limit",
+        "Research and review are read-only",
+        "Containers and Website follow their own workflows",
+        "The BoxFerry Architect (Astra at `xhigh`) leads Development, Maintenance, and Integration",
+        "The four-worker limit spans all eight projects and includes nested workers and reservations",
+        "Use quiet direct handoffs and one event-first monitor, with Luna at `medium` for routine reads",
         "reviewer checks the original requirements and independent expected results",
         "the verifier runs assigned checks without tracked-file edits",
         "Run local tests or full local CI only when assigned",
@@ -1811,6 +1928,8 @@ fn standing_git_authorization_is_scoped_and_safeguarded() -> Result<(), Box<dyn 
             "`Strukturpiloten/quadlet-lens`",
             "`Strukturpiloten/boxferry-website`",
             "`Strukturpiloten/docker-lens`",
+            "`Strukturpiloten/kubernetes-lens`",
+            "`Strukturpiloten/containers`",
         ]
     );
     let section = section.split_whitespace().collect::<Vec<_>>().join(" ");
