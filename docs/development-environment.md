@@ -124,17 +124,38 @@ mode. Provider and runtime observations require explicit environments and comman
 [`conformance/README.md`](../conformance/README.md). Do not widen every editor session's trust boundary
 to run an optional evidence capture.
 
+## Standing authorization
+
+Assigned work covers needed tools, permitted worker choices, routine fixes and CI recovery,
+issue and PR lifecycle, commits and pushes, safe default-branch synchronization, scoped worktrees,
+verified disposable cleanup, conflict resolution that preserves existing work, eligible ordinary
+protected merges, and ordinary release preparation. Task limits and existing permissions apply.
+Fast-forward a clean local default branch when history permits and verify it matches the fetched
+branch. Preserve local changes and unpublished commits, and report any divergence.
+
+An authorized ordinary protected merge covers existing automatic website and documentation
+publication, including Pages and website lockfile updates. Follow current approvals and
+environment protections.
+
+### Worktree cleanup
+
+Integration verifies that the task worktree is inactive and clean, preserves local commits and
+needed untracked or ignored data, and confirms the merge includes the exact task head before
+removing the recorded worktree and verified merged branch. Use `git worktree remove`,
+`git branch --delete --force`, and `git worktree prune --verbose`. Verify the remaining registrations
+with `git worktree list --porcelain` and check `git status --short --branch`.
+
 ## Agent-assisted verification
 
 Follow the coordination, permissions, and workflow rules in [`AGENTS.md`](../AGENTS.md) and consult
-[BoxFerry's agent policy](https://github.com/Strukturpiloten/boxferry/blob/main/AGENTS.md#agent-roles-and-verification)
+[BoxFerry's agent policy](https://github.com/Strukturpiloten/boxferry/blob/main/AGENTS.md#repository-and-github-scope)
 for primary-agent and worker-role definitions. Reload or start a new trusted project session after
 updating configuration. An explicit session override can take precedence.
 
 Verifiers run assigned checks without editing tracked files. Use `./scripts/check-all.sh --check`
 when full local CI is assigned. The default command (or `--fix`) formats first. Both modes run the
-same validation and may update ignored caches and build artifacts. The primary agent reviews the
-validation evidence and owns merges covered by the standing authorization in [`AGENTS.md`](../AGENTS.md).
+same validation and may update ignored caches and build artifacts. The Architect reviews the
+validation evidence and directs the Integration writer under [`AGENTS.md`](../AGENTS.md).
 
 The shell-runner regression tests target the Linux Dev Container gate. Agent-configuration checks
 remain platform-independent. macOS client compatibility is intended but not verified by CI; the

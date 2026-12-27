@@ -90,9 +90,9 @@ checks or lints. Provider capture is explicit, ignored by ordinary tests, and do
 
 ## GitHub issue-to-PR workflow
 
-For authorized task-related Git/GitHub work: inspect status and full diff; preserve unrelated work;
-search duplicates and create one focused issue when needed; fetch `origin/main`, synchronize
-`main`, and branch `TheRealBecks/issue<NUMBER>`; then complete and review the scoped change.
+Integration inspects status and the full diff, preserves unrelated work, searches for duplicates,
+and opens one focused issue when needed. Fetch `origin/main`, synchronize local `main` safely,
+and branch `TheRealBecks/issue<NUMBER>` from the assigned base.
 
 Run applicable formatting, lint, and whitespace checks on changed files after the final edit,
 before committing and before opening or updating an ordinary pull request. Use the
@@ -100,9 +100,10 @@ before committing and before opening or updating an ordinary pull request. Use t
 Local tests and full local CI are optional for ordinary pull requests. Follow explicitly assigned
 validation and release qualification requirements.
 
-Stage explicit in-scope paths, run `git diff --cached --check`, review the staged diff, make one
-intentional commit, push, and open a ready pull request with `Closes #<NUMBER>`. Read back and
-report issue, branch, commit, validation, URL, and checks.
+Stage explicit in-scope paths, run `git diff --cached --check`, and verify that the staged content
+matches the reviewed diff and validation evidence. Make one intentional commit, push, and open a
+ready pull request with `Closes #<NUMBER>`. Read back and report issue, branch, commit, validation,
+URL, and checks.
 
 Use `feat`, `fix`, `perf`, `refactor`, or `revert` only for release-worthy code changes. Use
 `docs`, `test`, `ci`, `build`, `style`, or `chore` for documentation and maintenance so
@@ -110,13 +111,9 @@ release-plz ignores them.
 Review every new narrow hosted CI path against the trusted-base classifier and
 executable-documentation coverage before expanding the policy.
 
-The primary agent owns Git and GitHub writes.
-Subagents never commit, push, publish, tag, release, or create pull requests.
-
 ## Workspace scope and standing GitHub authorization
 
-The maintainer grants standing authorization for task-related Git and GitHub work only in these
-workspace repositories:
+The maintainer grants standing authorization for assigned work only in these repositories:
 
 - `Strukturpiloten/boxferry`
 - `Strukturpiloten/compose-lens`
@@ -125,41 +122,43 @@ workspace repositories:
 - `Strukturpiloten/boxferry-website`
 - `Strukturpiloten/docker-lens`
 
-Do not work on or modify any repository outside this explicit allowlist, including issues, pull
-requests, branches, settings, or workflows. An upstream documentation reference is not permission
-to operate there. A newly discovered checkout is not implicitly in scope.
+The explicit allowlist governs issues, pull requests, branches, settings, and workflows. An
+upstream link or discovered checkout confers no authority. Keep to the assigned scope and later
+user limits. Unrelated backlog and discussion-only proposals remain outside the assignment.
 
-For user-requested work within this scope, the primary agent may create issues, branches, commits,
-pushes, and pull requests and merge verified task-related pull requests without asking for renewed
-approval. This permission does not authorize unrelated backlog work or implementation of
-discussion-only proposals. It does not expand the requested product scope. A later user instruction
-may narrow or revoke this permission.
+Assigned work covers [routine operations and eligible protected merges](docs/development-environment.md#standing-authorization)
+without renewed owner approval. Escalate reserved actions and unresolved blockers through the Architect.
 
-Immediately before merging, read back the exact head commit and verify the pull request is
-ready, mergeable, independently reviewed, and has every required check successful. Use the normal merge
-method with an exact-head safeguard; never bypass branch protection or use an administrator
-override. Read back the merged state and merge commit, synchronize local `main` with `origin/main`,
-and remove the task's recorded worktrees and verified merged local branches while preserving
-unrelated work. Use `git worktree remove <recorded-path>`,
-`git branch --delete --force TheRealBecks/issue<NUMBER>`, and `git worktree prune --verbose`; read
-back `git worktree list --porcelain` and `git status --short --branch` with no stale registrations.
+Explicit owner approval is required for deliberate product or image releases, deliberately opening
+or merging release or deployment PRs, manual production deploys, changed deployment behavior,
+bypasses, changes to protections, administration, privileges or security, major out-of-scope
+decisions, irreversible loss, and owner-only access. Follow existing reviews, CI, environment
+approvals, and protections.
 
-This standing permission does not authorize releases, publication, deployment operations, or
-merging release/publication/deployment pull requests; those require a separate explicit request.
-The primary agent owns all Git and GitHub writes. Subagents remain within their assigned task and
-checkout and must not perform those writes.
+The Architect records one scoped Integration writer for Git, GitHub, and worktree writes. Prefer
+the checked-in `integration_worker`. If it is missing or unusable, the Architect may assign one
+verified `gpt-6.2-sol` worker with `high` reasoning and existing rights. Record the reason and
+exact handoff of repository, checkout, allowed writes, head, base, evidence, and pending work.
+Confirm any outgoing writer has stopped before activating the substitute.
+
+The Architect reviews the diff and evidence before directing a merge. Immediately before merging,
+Integration verifies that the reviewed head is current and the PR is ready, mergeable, independently
+reviewed, and satisfies required checks, approvals, and branch and environment protections. Use
+the normal protected merge process with an exact-head safeguard and honor branch protection without
+administrator overrides. Read back the merged state and merge commit, synchronize local `main`
+with `origin/main`, and verify [cleanup](docs/development-environment.md#worktree-cleanup).
 
 ## Multi-agent coordination
 
 - Delegate only concrete, bounded, independently verifiable work. Writers need separate checkouts
   and an agreed public contract; never use two in one checkout. Research/review is read-only.
-- Run a verifier only after writing is complete; it reports failures without edits. The primary owns
+- Run a verifier only after writing is complete; it reports failures without edits. The Architect owns
   architectural and cross-repository API decisions.
 
 ## Agent roles and verification
 
 For primary-agent and worker-role definitions and model selection, consult
-[BoxFerry's agent policy](https://github.com/Strukturpiloten/boxferry/blob/main/AGENTS.md#agent-roles-and-verification)
+[BoxFerry's agent policy](https://github.com/Strukturpiloten/boxferry/blob/main/AGENTS.md#repository-and-github-scope)
 and [BoxFerry's role definitions](https://github.com/Strukturpiloten/boxferry/tree/main/.codex/agents).
 
 - Before delegation, define contract, repository, checkout, and file ownership.
@@ -173,7 +172,7 @@ and [BoxFerry's role definitions](https://github.com/Strukturpiloten/boxferry/tr
   ordinary pull request, check applicable formatting, lint, and whitespace on changed files.
   Run local tests or full local CI only when assigned. Ignored build artifacts and caches are
   allowed. Run at most one complete gate or heavy runtime suite at a time across this workspace.
-  The primary owns integration, review of validation evidence, and authorized Git/GitHub writes.
+  The Architect reviews validation evidence and directs the assigned Integration writer.
 
 `./scripts/check-all.sh` formats by default. When full local CI is assigned to a verifier, use
 `./scripts/check-all.sh --check` to run the same checks without formatting. A later edit
