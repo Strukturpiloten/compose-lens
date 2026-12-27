@@ -607,14 +607,15 @@ fn local_developer_workflow_covers_format_lint_test_and_release_checks() -> Resu
 }
 
 #[test]
-fn issue_to_pr_workflow_requires_the_complete_local_gate() -> Result<(), String> {
+fn issue_to_pr_workflow_requires_applicable_changed_file_checks() -> Result<(), String> {
     for (path, required) in [
         (
             "AGENTS.md",
             &[
                 "## GitHub issue-to-PR workflow",
-                "Run `./scripts/check-all.sh`",
-                "failed or incomplete full gate blocks commits, pushes, and pull-request",
+                "Run applicable formatting, lint, and whitespace checks on changed files after the final edit",
+                "before opening or updating an ordinary pull request",
+                "Local tests and full local CI are optional for ordinary pull requests",
                 "ready pull request",
                 "primary agent owns Git and GitHub writes",
                 "Subagents never commit, push, publish, tag, release, or create pull requests",
@@ -623,7 +624,7 @@ fn issue_to_pr_workflow_requires_the_complete_local_gate() -> Result<(), String>
         (
             "docs/development-environment.md",
             &[
-                "## Complete validation",
+                "## Optional complete local validation",
                 "./scripts/check-all.sh",
                 "invalidates the result",
                 "issue-to-PR sequence and ownership rules are canonical",
@@ -1781,9 +1782,10 @@ fn agent_definitions_live_in_boxferry() -> Result<(), Box<dyn std::error::Error>
         "several subagents may use the same role for independent tasks",
         "Do not create nested agents to evade the limit",
         "reviewer checks the original requirements and independent expected results",
-        "the verifier runs `./scripts/check-all.sh --check` without tracked-file edits",
+        "the verifier runs assigned checks without tracked-file edits",
+        "Run local tests or full local CI only when assigned",
         "Run at most one complete gate or heavy runtime suite at a time",
-        "The primary owns integration, the final",
+        "The primary owns integration, review of validation evidence",
     ] {
         assert!(instructions.contains(required), "missing coordination rule: {required}");
     }

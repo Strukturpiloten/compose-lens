@@ -94,18 +94,21 @@ For authorized task-related Git/GitHub work: inspect status and full diff; prese
 search duplicates and create one focused issue when needed; fetch `origin/main`, synchronize
 `main`, and branch `TheRealBecks/issue<NUMBER>`; then complete and review the scoped change.
 
-Run `./scripts/check-all.sh`; every step must pass. Any later source, test, configuration, or
-documentation edit invalidates the gate. Stage explicit in-scope paths, run `git diff --cached --check`,
-review the staged diff, make one intentional commit, push, and open a ready pull request with
-`Closes #<NUMBER>`. Read back and report issue, branch, commit, validation, URL, and checks.
+Run applicable formatting, lint, and whitespace checks on changed files after the final edit,
+before committing and before opening or updating an ordinary pull request. Use the
+[changed-file checks](docs/testing.md#local-validation-before-a-pull-request).
+Local tests and full local CI are optional for ordinary pull requests. Follow explicitly assigned
+validation and release qualification requirements.
+
+Stage explicit in-scope paths, run `git diff --cached --check`, review the staged diff, make one
+intentional commit, push, and open a ready pull request with `Closes #<NUMBER>`. Read back and
+report issue, branch, commit, validation, URL, and checks.
 
 Use `feat`, `fix`, `perf`, `refactor`, or `revert` only for release-worthy code changes. Use
 `docs`, `test`, `ci`, `build`, `style`, or `chore` for documentation and maintenance so
 release-plz ignores them.
-A failed or incomplete full gate blocks commits, pushes, and pull-request creation. The local/PR
-change-aware planner is an iteration and CI optimization, not a waiver of this complete gate or
-the fresh exact-candidate release gate. Review every new narrow path against the trusted-base
-classifier and executable-documentation coverage before expanding the policy.
+Review every new narrow hosted CI path against the trusted-base classifier and
+executable-documentation coverage before expanding the policy.
 
 The primary agent owns Git and GitHub writes.
 Subagents never commit, push, publish, tag, release, or create pull requests.
@@ -166,14 +169,15 @@ and [BoxFerry's role definitions](https://github.com/Strukturpiloten/boxferry/tr
   the limit.
 - The reviewer checks the original requirements and independent expected results, not just agreement
   between the implementation and its tests.
-- After writing finishes, the verifier runs `./scripts/check-all.sh --check` without tracked-file edits;
-  ignored build artifacts/caches are allowed.
-  Run at most one complete gate or heavy runtime suite at a time across this workspace:
-  concurrency does not permit competing builds. The primary owns integration, the final gate, and
-  authorized Git/GitHub writes.
+- After writing finishes, the verifier runs assigned checks without tracked-file edits. For an
+  ordinary pull request, check applicable formatting, lint, and whitespace on changed files.
+  Run local tests or full local CI only when assigned. Ignored build artifacts and caches are
+  allowed. Run at most one complete gate or heavy runtime suite at a time across this workspace.
+  The primary owns integration, review of validation evidence, and authorized Git/GitHub writes.
 
-Default `./scripts/check-all.sh` formats; `--check` is the same gate without source formatting, not
-a reduced tier. A later edit invalidates either; neither grants release, publication, or deployment.
+`./scripts/check-all.sh` formats by default. When full local CI is assigned to a verifier, use
+`./scripts/check-all.sh --check` to run the same checks without formatting. A later edit
+invalidates full-run evidence for the edited candidate.
 
 ## Cross-repository workflow and version policy
 

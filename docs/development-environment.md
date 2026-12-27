@@ -38,9 +38,15 @@ before linting so an older binary on `PATH` cannot take precedence. The compatib
 same launcher. Python tooling is bootstrapped from the selected locked project. Package and
 compiler declarations keep their existing ordinary owners even when an image consumes those files.
 
-## Complete validation
+## Local checks for ordinary pull requests
 
-Run:
+Use the [changed-file checks](testing.md#local-validation-before-a-pull-request) before opening or
+updating an ordinary pull request. The issue-to-PR sequence and ownership rules are canonical in
+[`AGENTS.md`](../AGENTS.md).
+
+## Optional complete local validation
+
+To run the complete local suite, use the following command.
 
 ```console
 ./scripts/check-all.sh
@@ -56,15 +62,11 @@ non-Rust formatting, workflow security, repository policy, all targets, Clippy, 
 package contents, the offline provider-bootstrap regression, coverage ratchets, MSRV, dependency
 policy, offline links, and SemVer checks. Any later edit invalidates the result.
 
-The complete ordinary gate retains all Rust, provider, policy, coverage and API checks. It does
+The complete local gate retains all Rust, provider, policy, coverage and API checks. It does
 not build or run the Dev Container. Use VS Code Dev Containers with the existing configured
 Podman engine and storage; rootless operation is preferred. No private graph root, root bridge
 or mandatory local image controls are introduced. Fresh image qualification runs separately on
 standard GitHub CI before image-update activation under issue #563.
-
-The issue-to-PR sequence and ownership rules are canonical in [`AGENTS.md`](../AGENTS.md). Human and
-agent contributors use the same complete gate. The local change-aware planner and VS Code tasks
-can shorten iteration on public prose, but do not replace the complete pre-publication run.
 
 Ordinary adoption uses the existing local checks and configured Podman setup in VS Code Dev
 Containers. It adds no local image, private-store or privilege prerequisite. Fresh standard
@@ -129,11 +131,10 @@ Follow the coordination, permissions, and workflow rules in [`AGENTS.md`](../AGE
 for primary-agent and worker-role definitions. Reload or start a new trusted project session after
 updating configuration. An explicit session override can take precedence.
 
-Use `./scripts/check-all.sh --check` to run the complete gate without formatting repository-owned
-files. The default command (or `--fix`) still formats first. Both modes run the same validation;
-ignored caches and build artifacts may change. Verifiers report failures without fixing files,
-and the primary agent owns the final complete gate and merges covered by the standing
-authorization in [`AGENTS.md`](../AGENTS.md).
+Verifiers run assigned checks without editing tracked files. Use `./scripts/check-all.sh --check`
+when full local CI is assigned. The default command (or `--fix`) formats first. Both modes run the
+same validation and may update ignored caches and build artifacts. The primary agent reviews the
+validation evidence and owns merges covered by the standing authorization in [`AGENTS.md`](../AGENTS.md).
 
 The shell-runner regression tests target the Linux Dev Container gate. Agent-configuration checks
 remain platform-independent. macOS client compatibility is intended but not verified by CI; the

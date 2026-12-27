@@ -16,8 +16,8 @@ check. Mixed updates, other registries and metadata failures do not qualify. Int
 compatibility and exact-candidate checks still apply. Ordinary Rust dependencies remain active.
 
 Trusted dependency admission reads the exact base manifest. Candidate code cannot authorize its
-own admission. Required CI verifies every selected ordinary job and independently planned skip;
-main, manual, final local and release validation remain complete for that ordinary scope.
+own admission. Required CI verifies every selected ordinary job and independently planned skip.
+Main, manual, and release CI remain complete for that ordinary scope.
 
 Native provider targets, bootstrap artifacts and historical observations stay fixed. Preserve
 native/custom discovery and integrity without automatic proposals or manual update routes.

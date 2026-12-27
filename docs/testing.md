@@ -40,18 +40,24 @@ Use the smallest fixture that isolates a rule. Add a real-world fixture only whe
 distinct interaction or known regression. Empty test binaries and coverage-only assertions are not
 useful evidence.
 
-## Deterministic pull-request checks
+## Local validation before a pull request
 
-Run the complete repository gate from the Dev Container:
+Before opening or updating an ordinary pull request, run applicable formatting, lint, and
+whitespace checks on the changed files after the final edit. Documentation-only changes,
+including `AGENTS.md`, can be checked with pinned file tools and Git alone. For example, to check
+`AGENTS.md`, run the following commands. Pass the actual changed Markdown paths to the file tools,
+prefixing each Markdownlint path with `:` to select it literally.
 
 ```console
-./scripts/check-all.sh
+bash scripts/node-tool.sh prettier --config .prettierrc.json --no-editorconfig --check --ignore-path .prettierignore AGENTS.md
+bash scripts/node-tool.sh markdownlint-cli2 --config .markdownlint.json :AGENTS.md
+git diff --check
 ```
 
-It formats owned files and runs repository policy, all Rust targets, Clippy, tests, doctests,
-Rustdoc, conformance contracts, real-world cases, public API checks, package verification, coverage
-ratchets, MSRV checks, dependency policy, offline links, and SemVer analysis. Any edit after a
-successful complete run requires another run.
+Local tests, the local planner, and full local CI are optional development tools for ordinary
+pull requests. Follow explicitly assigned validation and release qualification requirements.
+The [development environment guide](development-environment.md#optional-complete-local-validation)
+describes the complete local suite and its check-only mode.
 
 Useful focused commands are:
 
@@ -67,22 +73,24 @@ cargo ci-application
 ./scripts/check-files.sh --check
 ```
 
-The full gate remains mandatory before committing and publishing a pull request. PR CI uses a
-trusted-base, fail-closed change plan: only plain public prose can select the smaller repository
-file/link job plus the lockfile-age guard. Inline code, fenced or indented examples, non-public documentation,
-code, policy, unknown, or mixed changes select all jobs. There is no independent executable-guide
-suite, so those changes never use a reduced PR plan. Initial rollout against a base without the
-planner also runs all jobs. Main pushes, manual CI, and the reusable release CI always run all jobs
-for the exact tested commit. The stable `Required CI` accepts only planned skips and succeeds only
-when every selected job succeeds.
+## Hosted pull-request checks
+
+PR CI uses a trusted-base, fail-closed change plan. Only plain public prose can select the smaller
+repository file/link job plus the lockfile-age guard. Inline code, fenced or indented examples,
+non-public documentation, code, policy, unknown, or mixed changes select all jobs. There is no
+independent executable-guide suite, so those changes never use a reduced PR plan. Initial rollout
+against a base without the planner also runs all jobs. Main pushes, manual CI, and the reusable
+release CI always run all jobs for the exact tested commit. The stable `Required CI` accepts only
+planned skips and succeeds only when every selected job succeeds.
+
+## Optional editor tasks
 
 The VS Code “Plan changed validation” task previews a local plan. “Validate changed files” runs
 it against staged, unstaged, untracked, and committed branch changes, checking that the local
 snapshot stays unchanged during validation. “Validate public prose only” rejects other profiles;
 “Validate full (check-only)” explicitly runs the complete gate. Worktree-local build artifacts are
 required to avoid stale path-bearing binaries from deleted worktrees. The complete gate rejects an
-external `CARGO_TARGET_DIR` and its mock regression covers worktree relocation. These are iteration aids;
-the complete pre-publication gate remains mandatory.
+external `CARGO_TARGET_DIR` and its mock regression covers worktree relocation.
 
 ## Fixtures
 
@@ -109,8 +117,7 @@ These tests do not establish runtime compatibility and do not depend on BoxFerry
 configuration and externally supplied runtime observations are separately versioned under
 [`conformance/`](../conformance/README.md). The local complete gate, full pull-request CI plans,
 main CI, and release workflow invoke the application suite explicitly. A prose-only PR plan may
-skip the Rust application suite, but the complete pre-publication gate and the exact-candidate
-main/release gates prevent a skipped or empty contract from silently reducing release coverage.
+skip the Rust application suite. Exact-candidate main and release CI always include it.
 
 Release validation invokes CI through its reusable workflow interface and a separate bounded native
 provider-configuration matrix. The native matrix records the candidate SHA, run, and worker task,
