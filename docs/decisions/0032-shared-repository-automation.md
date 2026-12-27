@@ -17,7 +17,9 @@ The service uses default-branch `workflow_run` and scheduled triggers; privilege
 is excluded. The shared read-only waiter resolves admission implementation A from the exact trusted
 base manifest Git object, even when the candidate proposes automation B. A receipt never claims
 B-policy admission before B reaches the trusted base. PR and queue policies come from their trusted base; unknown or mixed
-changes fail closed to full validation. Main, manual, local final, and release validation stay full.
+changes fail closed to full validation. Main, manual, and release CI stay full. The
+[December amendment](#2026-12-27-amendment-for-ordinary-local-validation) defines the current
+local requirements for ordinary pull requests.
 
 The initial infrastructure has no released software tag. Its exact SHA carries the narrow
 `automation-v1 interface v1` comment for the explicitly enumerated shared workflows; moving refs,
@@ -135,3 +137,15 @@ Lifecycle verification compares the retained and checkout automation manifests f
 No additional downloader, package inventory, source pin or candidate authority is added.
 Admission of a producer revision implementing this interface and native hosted image
 qualification remain prerequisites for rollout; source fixture checks establish neither.
+
+## 2026-12-27 amendment for ordinary local validation
+
+This amendment replaces the initial requirement for full final local validation before ordinary
+pull requests. Run applicable formatting, lint, and whitespace checks on changed files before
+opening or updating an ordinary pull request. Documentation-only changes, including `AGENTS.md`,
+can use pinned file tools and Git alone. Local tests, the local planner, and full local CI are
+available for optional development feedback. Explicitly assigned validation and release
+qualification requirements still apply.
+
+Hosted Required CI continues to use trusted-base selection for pull requests and merge queues.
+Main, manual, and release CI run complete validation, with exact-candidate evidence for release.

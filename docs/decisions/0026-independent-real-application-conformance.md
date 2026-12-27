@@ -48,8 +48,8 @@ capture new provider or runtime evidence.
 
 ## Consequences
 
-- Cross-stage regressions have independently reviewable application semantics and are required in
-  local, pull-request, and release validation.
+- Full pull-request CI plans and release validation check independently reviewable application
+  semantics for cross-stage regressions. The suite also runs when developers opt into full local CI.
 - Fixture updates require an immutable revision, file and license review, refreshed hashes, and a
   review of the semantic assertions; golden output cannot be refreshed without explanation.
 - External provider output can support only a provider-configuration claim. Runtime behavior can

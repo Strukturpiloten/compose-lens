@@ -30,8 +30,9 @@ its diff would qualify for a narrow pull-request plan.
 
 1. Merge a release-worthy code change into `main`.
 2. Review the release-plz pull request, including Cargo version, lockfile, and `CHANGELOG.md`.
-3. Merge it only after normal CI passes.
-4. Approve the protected `release` environment deployment.
+3. Obtain explicit owner approval through the Architect before merging the release PR through
+   the normal protected process.
+4. Obtain the required approval in the protected `release` environment.
 5. Verify trusted publication, the attested crate and checksum, tag, and immutable GitHub release.
 
 Only a merged pull request whose head starts with `release-plz-` dispatches publication. No local
@@ -75,9 +76,10 @@ Existing Renovate owners, extraction paths, groups, and approval rules remain un
 
 ## Recovery
 
-Use `workflow_dispatch` to retry preparation or protected publication. Rerun `Release` from the same
-default-branch commit after a transient failure; it verifies an existing tag, replaces only its own
-draft release, and skips a crate already visible on crates.io.
+Ordinary release preparation can be retried with `workflow_dispatch`. For owner-approved protected
+publication recovery, rerun `Release` from the same default-branch commit after a transient failure.
+It verifies an existing tag, replaces only its own draft release, and skips a crate already visible
+on crates.io.
 
 Never replace a published tag or release. If a workflow correction needs a new commit after an
 unpublished tag was created, remove only that unpublished tag before retrying.

@@ -607,23 +607,23 @@ fn local_developer_workflow_covers_format_lint_test_and_release_checks() -> Resu
 }
 
 #[test]
-fn issue_to_pr_workflow_requires_the_complete_local_gate() -> Result<(), String> {
+fn issue_to_pr_workflow_requires_applicable_changed_file_checks() -> Result<(), String> {
     for (path, required) in [
         (
             "AGENTS.md",
             &[
                 "## GitHub issue-to-PR workflow",
-                "Run `./scripts/check-all.sh`",
-                "failed or incomplete full gate blocks commits, pushes, and pull-request",
+                "Run applicable formatting, lint, and whitespace checks on changed files after the final edit",
+                "before opening or updating an ordinary pull request",
+                "Local tests and full local CI are optional for ordinary pull requests",
                 "ready pull request",
-                "primary agent owns Git and GitHub writes",
-                "Subagents never commit, push, publish, tag, release, or create pull requests",
+                "The Architect records one scoped Integration writer for Git, GitHub, and worktree writes",
             ][..],
         ),
         (
             "docs/development-environment.md",
             &[
-                "## Complete validation",
+                "## Optional complete local validation",
                 "./scripts/check-all.sh",
                 "invalidates the result",
                 "issue-to-PR sequence and ownership rules are canonical",
@@ -1781,9 +1781,10 @@ fn agent_definitions_live_in_boxferry() -> Result<(), Box<dyn std::error::Error>
         "several subagents may use the same role for independent tasks",
         "Do not create nested agents to evade the limit",
         "reviewer checks the original requirements and independent expected results",
-        "the verifier runs `./scripts/check-all.sh --check` without tracked-file edits",
+        "the verifier runs assigned checks without tracked-file edits",
+        "Run local tests or full local CI only when assigned",
         "Run at most one complete gate or heavy runtime suite at a time",
-        "The primary owns integration, the final",
+        "The Architect reviews validation evidence and directs the assigned Integration writer",
     ] {
         assert!(instructions.contains(required), "missing coordination rule: {required}");
     }
@@ -1812,27 +1813,31 @@ fn standing_git_authorization_is_scoped_and_safeguarded() -> Result<(), Box<dyn 
             "`Strukturpiloten/docker-lens`",
         ]
     );
+    let section = section.split_whitespace().collect::<Vec<_>>().join(" ");
     for required in [
-        "standing authorization for task-related Git and GitHub work only in these",
-        "Do not work on or modify any repository outside this explicit allowlist",
-        "An upstream documentation reference is not",
-        "A newly discovered checkout is not implicitly",
-        "the primary agent may create issues, branches, commits",
-        "merge verified task-related pull requests without asking for renewed",
-        "does not authorize unrelated backlog work",
+        "standing authorization for assigned work only in these repositories",
+        "The explicit allowlist governs issues, pull requests, branches, settings, and workflows",
+        "An upstream link or discovered checkout confers no authority",
+        "Keep to the assigned scope and later user limits",
+        "without renewed owner approval",
+        "Unrelated backlog",
         "discussion-only proposals",
-        "may narrow or revoke this permission",
-        "Immediately before merging, read back the exact head commit",
-        "ready, mergeable, independently reviewed, and has every required check successful",
-        "exact-head safeguard; never bypass branch protection",
-        "override. Read back the merged state and merge commit, synchronize local `main`",
-        "and remove the task's recorded worktrees and verified merged local branches",
-        "unrelated work",
-        "does not authorize releases, publication, deployment operations",
-        "merging release/publication/deployment pull requests",
-        "those require a separate explicit request",
-        "The primary agent owns all Git and GitHub writes",
-        "checkout and must not perform those writes",
+        "Escalate reserved actions and unresolved blockers through the Architect",
+        "Explicit owner approval is required for deliberate product or image releases",
+        "merging release or deployment PRs",
+        "manual production deploys, changed deployment behavior",
+        "irreversible loss, and owner-only access",
+        "one scoped Integration writer for Git, GitHub, and worktree writes",
+        "Prefer the checked-in `integration_worker`",
+        "verified `gpt-6.2-sol` worker with `high` reasoning and existing rights",
+        "exact handoff of repository, checkout, allowed writes, head, base, evidence, and pending work",
+        "Confirm any outgoing writer has stopped before activating the substitute",
+        "The Architect reviews the diff and evidence before directing a merge",
+        "Integration verifies that the reviewed head is current and the PR is ready, mergeable, independently reviewed",
+        "satisfies required checks, approvals, and branch and environment protections",
+        "exact-head safeguard and honor branch protection without administrator overrides",
+        "Read back the merged state and merge commit, synchronize local `main`",
+        "verify [cleanup]",
     ] {
         assert!(
             section.contains(required),
@@ -1844,6 +1849,16 @@ fn standing_git_authorization_is_scoped_and_safeguarded() -> Result<(), Box<dyn 
         !instructions
             .contains("Authorization to run the Git workflow or perform GitHub writes does not authorize a merge")
     );
+    let guide = read_repository_file("docs/development-environment.md")?;
+    let guide = guide.split_whitespace().collect::<Vec<_>>().join(" ");
+    for required in [
+        "eligible ordinary protected merges, and ordinary release preparation",
+        "existing automatic website and documentation publication, including Pages and website lockfile updates",
+        "preserves local commits and needed untracked or ignored data",
+        "confirms the merge includes the exact task head before removing the recorded worktree and verified merged branch",
+    ] {
+        assert!(guide.contains(required), "missing integration guidance: {required}");
+    }
     Ok(())
 }
 

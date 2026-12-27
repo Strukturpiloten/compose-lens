@@ -129,7 +129,12 @@ replace the independent offline assertions.
 3. Inspect candidate files for secrets, personal paths, and generated identifiers.
 4. Reapply only documented deterministic sanitization.
 5. Update revision, command, modifications, and hashes.
-6. Run repository policy, the owning suite, and the complete repository gate.
+6. For an ordinary pull request, run applicable [changed-file checks](../docs/testing.md#local-validation-before-a-pull-request)
+   for formatting, lint, and whitespace after the final edit.
 7. Explain expectation changes; never refresh a golden file without review.
+
+Repository policy checks, the owning suite, and the complete local gate are optional development
+tools. Follow any explicitly assigned qualification requirements. Imported fixture changes select
+the full hosted CI plan.
 
 Prefer a fixture that adds a distinct interaction over many near-duplicate projects.

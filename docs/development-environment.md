@@ -38,9 +38,15 @@ before linting so an older binary on `PATH` cannot take precedence. The compatib
 same launcher. Python tooling is bootstrapped from the selected locked project. Package and
 compiler declarations keep their existing ordinary owners even when an image consumes those files.
 
-## Complete validation
+## Local checks for ordinary pull requests
 
-Run:
+Use the [changed-file checks](testing.md#local-validation-before-a-pull-request) before opening or
+updating an ordinary pull request. The issue-to-PR sequence and ownership rules are canonical in
+[`AGENTS.md`](../AGENTS.md).
+
+## Optional complete local validation
+
+To run the complete local suite, use the following command.
 
 ```console
 ./scripts/check-all.sh
@@ -56,15 +62,11 @@ non-Rust formatting, workflow security, repository policy, all targets, Clippy, 
 package contents, the offline provider-bootstrap regression, coverage ratchets, MSRV, dependency
 policy, offline links, and SemVer checks. Any later edit invalidates the result.
 
-The complete ordinary gate retains all Rust, provider, policy, coverage and API checks. It does
+The complete local gate retains all Rust, provider, policy, coverage and API checks. It does
 not build or run the Dev Container. Use VS Code Dev Containers with the existing configured
 Podman engine and storage; rootless operation is preferred. No private graph root, root bridge
 or mandatory local image controls are introduced. Fresh image qualification runs separately on
 standard GitHub CI before image-update activation under issue #563.
-
-The issue-to-PR sequence and ownership rules are canonical in [`AGENTS.md`](../AGENTS.md). Human and
-agent contributors use the same complete gate. The local change-aware planner and VS Code tasks
-can shorten iteration on public prose, but do not replace the complete pre-publication run.
 
 Ordinary adoption uses the existing local checks and configured Podman setup in VS Code Dev
 Containers. It adds no local image, private-store or privilege prerequisite. Fresh standard
@@ -122,18 +124,38 @@ mode. Provider and runtime observations require explicit environments and comman
 [`conformance/README.md`](../conformance/README.md). Do not widen every editor session's trust boundary
 to run an optional evidence capture.
 
+## Standing authorization
+
+Assigned work covers needed tools, permitted worker choices, routine fixes and CI recovery,
+issue and PR lifecycle, commits and pushes, safe default-branch synchronization, scoped worktrees,
+verified disposable cleanup, conflict resolution that preserves existing work, eligible ordinary
+protected merges, and ordinary release preparation. Task limits and existing permissions apply.
+Fast-forward a clean local default branch when history permits and verify it matches the fetched
+branch. Preserve local changes and unpublished commits, and report any divergence.
+
+An authorized ordinary protected merge covers existing automatic website and documentation
+publication, including Pages and website lockfile updates. Follow current approvals and
+environment protections.
+
+### Worktree cleanup
+
+Integration verifies that the task worktree is inactive and clean, preserves local commits and
+needed untracked or ignored data, and confirms the merge includes the exact task head before
+removing the recorded worktree and verified merged branch. Use `git worktree remove`,
+`git branch --delete --force`, and `git worktree prune --verbose`. Verify the remaining registrations
+with `git worktree list --porcelain` and check `git status --short --branch`.
+
 ## Agent-assisted verification
 
 Follow the coordination, permissions, and workflow rules in [`AGENTS.md`](../AGENTS.md) and consult
-[BoxFerry's agent policy](https://github.com/Strukturpiloten/boxferry/blob/main/AGENTS.md#agent-roles-and-verification)
+[BoxFerry's agent policy](https://github.com/Strukturpiloten/boxferry/blob/main/AGENTS.md#repository-and-github-scope)
 for primary-agent and worker-role definitions. Reload or start a new trusted project session after
 updating configuration. An explicit session override can take precedence.
 
-Use `./scripts/check-all.sh --check` to run the complete gate without formatting repository-owned
-files. The default command (or `--fix`) still formats first. Both modes run the same validation;
-ignored caches and build artifacts may change. Verifiers report failures without fixing files,
-and the primary agent owns the final complete gate and merges covered by the standing
-authorization in [`AGENTS.md`](../AGENTS.md).
+Verifiers run assigned checks without editing tracked files. Use `./scripts/check-all.sh --check`
+when full local CI is assigned. The default command (or `--fix`) formats first. Both modes run the
+same validation and may update ignored caches and build artifacts. The Architect reviews the
+validation evidence and directs the Integration writer under [`AGENTS.md`](../AGENTS.md).
 
 The shell-runner regression tests target the Linux Dev Container gate. Agent-configuration checks
 remain platform-independent. macOS client compatibility is intended but not verified by CI; the
