@@ -877,17 +877,21 @@ fn decode_block_scalar(authored: &str, parent_indent: usize) -> String {
     let explicit = token.bytes().skip(1).find(|byte| matches!(byte, b'1'..=b'9'));
     let indent = explicit.map_or_else(
         || {
+            // An implicit block with no non-empty content consists entirely of trailing
+            // empty lines. Their indentation spaces are not scalar content.
+            let empty_body_indent = || {
+                body.split_inclusive('\n')
+                    .map(|line| line.bytes().take_while(|byte| *byte == b' ').count())
+                    .max()
+                    .unwrap_or(parent_indent + 1)
+            };
             body.split_inclusive('\n')
                 .find_map(|line| {
                     let content = line.trim_end_matches(['\r', '\n']);
                     let spaces = content.bytes().take_while(|byte| *byte == b' ').count();
                     (spaces < content.len()).then_some(spaces)
                 })
-                // An implicit block with no non-empty content consists entirely of trailing
-                // empty lines. Their indentation spaces are not scalar content.
-                .unwrap_or_else(|| body.split_inclusive('\n').map(|line| {
-                    line.bytes().take_while(|byte| *byte == b' ').count()
-                }).max().unwrap_or(parent_indent + 1))
+                .unwrap_or_else(empty_body_indent)
         },
         |digit| parent_indent + usize::from(digit - b'0'),
     );
