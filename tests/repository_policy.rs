@@ -1797,36 +1797,7 @@ fn shared_agent_configuration_and_profiles_are_local() -> Result<(), Box<dyn std
         ("verifier.toml", "verifier", "gpt-6-luna", "medium", "workspace-write"),
     ];
     let codex = repository_root().join(".codex");
-    let config_path = codex.join("config.toml");
-    assert!(
-        config_path.symlink_metadata()?.is_file(),
-        "expected a local Codex config file"
-    );
-    let config: toml::Value = toml::from_str(&fs::read_to_string(config_path)?)?;
-    assert_eq!(config.get("model").and_then(toml::Value::as_str), Some("gpt-6.2-sol"));
-    assert_eq!(
-        config.get("model_reasoning_effort").and_then(toml::Value::as_str),
-        Some("medium")
-    );
-    let agents = config.get("agents").ok_or("missing local agent settings")?;
-    assert_eq!(agents.get("enabled").and_then(toml::Value::as_bool), Some(true));
-    assert_eq!(
-        agents
-            .get("max_concurrent_threads_per_session")
-            .and_then(toml::Value::as_integer),
-        Some(4),
-        "the local worker limit must match the shared ceiling",
-    );
-    assert_eq!(
-        agents.get("default_subagent_model").and_then(toml::Value::as_str),
-        Some("gpt-6.2-sol")
-    );
-    assert_eq!(
-        agents
-            .get("default_subagent_reasoning_effort")
-            .and_then(toml::Value::as_str),
-        Some("medium")
-    );
+    assert_local_codex_settings(&codex)?;
 
     let profiles = codex.join("agents");
     assert!(
@@ -1883,6 +1854,40 @@ fn shared_agent_configuration_and_profiles_are_local() -> Result<(), Box<dyn std
     read_repository_file("docs/development/orca-agents.md")?;
     assert!(instructions.contains("](docs/development/orca-agents.md)"));
     assert!(instructions.contains("](.codex/config.toml)"));
+    Ok(())
+}
+
+fn assert_local_codex_settings(codex: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let config_path = codex.join("config.toml");
+    assert!(
+        config_path.symlink_metadata()?.is_file(),
+        "expected a local Codex config file"
+    );
+    let config: toml::Value = toml::from_str(&fs::read_to_string(config_path)?)?;
+    assert_eq!(config.get("model").and_then(toml::Value::as_str), Some("gpt-6.2-sol"));
+    assert_eq!(
+        config.get("model_reasoning_effort").and_then(toml::Value::as_str),
+        Some("medium")
+    );
+    let agents = config.get("agents").ok_or("missing local agent settings")?;
+    assert_eq!(agents.get("enabled").and_then(toml::Value::as_bool), Some(true));
+    assert_eq!(
+        agents
+            .get("max_concurrent_threads_per_session")
+            .and_then(toml::Value::as_integer),
+        Some(4),
+        "the local worker limit must match the shared ceiling",
+    );
+    assert_eq!(
+        agents.get("default_subagent_model").and_then(toml::Value::as_str),
+        Some("gpt-6.2-sol")
+    );
+    assert_eq!(
+        agents
+            .get("default_subagent_reasoning_effort")
+            .and_then(toml::Value::as_str),
+        Some("medium")
+    );
     Ok(())
 }
 
