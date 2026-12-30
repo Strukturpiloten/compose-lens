@@ -6,6 +6,8 @@ All notable changes to ComposeLens will be documented in this file. The project 
 
 ## [Unreleased]
 
+## [0.4.1](https://github.com/Strukturpiloten/compose-lens/compare/v0.4.0...v0.4.1) - 2026-12-30
+
 ### Fixed
 
 - Preserve the distinct entry, source span, and alias target of an authored anchored YAML mapping
