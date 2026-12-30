@@ -644,15 +644,12 @@ fn mask_non_colliding_anchor_hyphens(source: &str, compatible: &mut [u8]) -> boo
             index += 1;
             continue;
         }
-        let line_start = bytes[..index]
+        // Stop at the previous token or line boundary without rescanning the whole line.
+        let preceding = bytes[..index]
             .iter()
-            .rposition(|byte| *byte == b'\n')
-            .map_or(0, |position| position + 1);
-        let preceding = bytes[line_start..index]
-            .iter()
-            .rfind(|byte| !byte.is_ascii_whitespace())
+            .rfind(|&&byte| byte == b'\n' || !byte.is_ascii_whitespace())
             .copied();
-        if preceding.is_some_and(|byte| !matches!(byte, b':' | b'-' | b'[' | b'{' | b',' | b'?')) {
+        if preceding.is_some_and(|byte| !matches!(byte, b'\n' | b':' | b'-' | b'[' | b'{' | b',' | b'?')) {
             index += 1;
             continue;
         }
@@ -1354,8 +1351,8 @@ mod tests {
     use yaml_edit::{AsYaml, YamlNode};
 
     use super::{
-        MergeSyntaxScalar, MergeSyntaxValue, SyntaxDocument, block_scalar_is_complete, parser_compatible_source,
-        unparsed_input_offset_after_document_end,
+        MergeSyntaxScalar, MergeSyntaxValue, SyntaxDocument, block_scalar_is_complete,
+        mask_non_colliding_anchor_hyphens, parser_compatible_source, unparsed_input_offset_after_document_end,
     };
     use crate::source::SourceId;
 
@@ -1386,6 +1383,25 @@ mod tests {
             Some(document_end)
         );
         assert_eq!(unparsed_input_offset_after_document_end(source.len(), source), None);
+    }
+
+    #[test]
+    fn anchor_hyphen_mask_respects_line_boundaries_and_same_line_tokens() {
+        let source = concat!(
+            "x-note: words &literal-marker *literal-marker\r\n",
+            "  &line-start value\r\n",
+            "x-match: [&used-name value,\t*used-name]\n",
+            "x-collision: [&same-name value, &same_name other, *same-name]\n",
+        );
+        let expected = concat!(
+            "x-note: words &literal-marker *literal-marker\r\n",
+            "  &line_start value\r\n",
+            "x-match: [&used_name value,\t*used_name]\n",
+            "x-collision: [&same-name value, &same_name other, *same-name]\n",
+        );
+        let mut compatible = source.as_bytes().to_vec();
+        assert!(mask_non_colliding_anchor_hyphens(source, &mut compatible));
+        assert_eq!(compatible, expected.as_bytes());
     }
 
     #[test]
