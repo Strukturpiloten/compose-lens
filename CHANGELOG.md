@@ -8,8 +8,16 @@ All notable changes to ComposeLens will be documented in this file. The project 
 
 ### Fixed
 
+- Preserve the distinct entry, source span, and alias target of an authored anchored YAML mapping
+  key that the previous private parser could consume as part of the preceding value
+  ([qualification](docs/research/yaml-edit-0.3.6-qualification.md)).
 - Keep the documented folded-extension construction errors stable across private YAML backend
   updates ([qualification](docs/research/yaml-edit-0.3.6-qualification.md)).
+
+### Performance
+
+- Avoid repeatedly scanning long YAML lines when checking ampersands and asterisks for anchors
+  and aliases.
 
 ## [0.4.0](https://github.com/Strukturpiloten/compose-lens/compare/v0.3.4...v0.4.0) - 2026-10-27
 
